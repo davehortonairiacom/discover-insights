@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root { color-scheme: light; }
+body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+/* iOS Safari auto-zooms when focusing a control whose font is < 16px - and it
+   does this regardless of viewport width. Target any touch device (primary
+   pointer = coarse) rather than a width breakpoint, so tapping into an input
+   never zooms the page. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+/* Mobile/tablet: never let the page scroll horizontally, so action buttons
+   can't be knocked off-screen by an over-wide row. Scoped below lg (1024px) so
+   it can't interfere with desktop sticky side panels. */
+@media (max-width: 1023.98px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
+}
+
+/* Inlined airia wordmark: the SVG (viewBox only, no width/height) fills the
+   height set on the wrapper span, keeping its aspect ratio. */
+.airia-logo svg { height: 100%; width: auto; display: block; }
+
+/* Horizontal card rows: scroll sideways with a hidden scrollbar for a clean
+   shelf look. */
+.row-scroll { scrollbar-width: none; }
+.row-scroll::-webkit-scrollbar { display: none; }

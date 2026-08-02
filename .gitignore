@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# Claude Code machine-local permissions
+.claude/settings.local.json
