@@ -153,6 +153,39 @@ from the events they produce. Both reports need it for the same reason: without 
 cannot tell a blocked retry from ordinary traffic, and `redirectMappings` is what says where a
 redirect points. A HAR of those two pages unblocks four of the fifteen.
 
+### Dashboards
+
+Insight 01 has a live dashboard at `/insights/coverage-confidence/dashboard`
+([CoverageDashboard.jsx](src/pages/CoverageDashboard.jsx), computation in
+[src/lib/dashboards.js](src/lib/dashboards.js)). It reads 11 feeds and renders coverage by
+surface, a governed vs ungoverned donut, top shadow apps, and the gaps.
+
+Two rules it follows, because a governance dashboard that flatters is worse than none:
+
+**A count is only a total when the server says so.** Discovery fetches one page, so row counts
+are floors. Where a response reports the population it is used and the surface is marked
+`sampled`; `/v1/ShadowAiEvents` reports it at `pagination.totalItems` and `/v1/AiAssets` at
+`assets.totalCount`, neither of which is where the other feeds put it. The `/analytics/top-apps`
+route is aggregated server-side, so those figures are genuinely complete.
+
+**Governed means registered inside Airia.** External Agents are, per the catalog's own wording,
+"agents discovered outside Airia" — discovered is not governed, so they sit on the ungoverned
+side. Counting them as governed took the ungoverned share from a real 8.1% to a flattering 2.9%.
+`displayStatus` would have been the natural field for a secured / not-secured split, but it reads
+`Unrevised` on every asset in this tenant, so it carries no signal and is not used.
+
+The donut has a unit selector. **Applications** is the like-for-like view. **Activity** counts
+interactions, which is what the estate actually does, but a gateway API request and a browser
+page event are not the same unit, so that view carries the caveat on the page rather than
+quietly producing a 99.7% that means nothing.
+
+The one number no API supplies is the **denominator**. Coverage is observed ÷ estate, and no
+endpoint reports fleet size or licensed users. It is entered in the UI and stored in
+localStorage; until it is set, surfaces report observed counts and no percentage.
+
+Sanity check on the computation: from the raw feeds it independently arrives at **6 of 9 devices
+enforced** and **~3 browser users**, which are the figures the deck states for this insight.
+
 15 Posture Delta Scorecard is a special case — it depends on the whole catalog, and Discovery
 runs the harvest (Run all feeds) but does not persist a baseline to diff against, so the deltas
 the deck describes are not computed here.

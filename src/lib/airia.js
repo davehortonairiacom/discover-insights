@@ -102,15 +102,23 @@ export async function loadFeed(feed, { signal, authOnly } = {}) {
   const rows = feed.singleton && json && typeof json === 'object' && !Array.isArray(json)
     ? [json]
     : pick(json, feed.recordsPath)
-  return { rows, total: totalOf(json), auth: report.auth, failedOver: report.failedOver }
+  return { rows, total: totalOf(json, feed.recordsPath), auth: report.auth, failedOver: report.failedOver }
 }
 
 // Discovery fetches ONE page per feed — it does not walk pagination. Where the
 // response says how many rows exist server-side, surface it, so 50 rows out of
 // 110,904 never reads as "there are 50".
-function totalOf(json) {
+function totalOf(json, recordsPath) {
   if (!json || typeof json !== 'object') return null
-  const n = json.totalCount ?? json.total ?? json.totalItems ?? json.data?.totalCount ?? json.data?.total
+  // A nested rows path means the count sits beside the array, not at the root:
+  // /v1/AiAssets puts rows at assets.items and the total at assets.totalCount.
+  const parent = recordsPath?.includes('.')
+    ? recordsPath.split('.').slice(0, -1).reduce((o, k) => (o == null ? o : o[k]), json)
+    : null
+  const n = parent?.totalCount ?? parent?.totalItems
+    ?? json.totalCount ?? json.total ?? json.totalItems
+    ?? json.pagination?.totalItems ?? json.pagination?.totalCount  // ShadowAiEvents
+    ?? json.data?.totalCount ?? json.data?.total                   // metrics rollups
   return typeof n === 'number' ? n : null
 }
 
@@ -128,7 +136,10 @@ export async function loadDrill(feed, row, { signal } = {}) {
 
 // Run every loadable feed, a few at a time so the API isn't hammered.
 // Reports each result as it lands rather than at the end.
-export async function loadAllFeeds(feeds, { concurrency = 4, onResult, signal, authOnly } = {}) {
+// `includeRows` hands back the rows themselves, not just a count. The catalog
+// page only needs counts and holding ~50 feeds of rows would be wasteful; a
+// dashboard computing over field values needs the rows, so it opts in.
+export async function loadAllFeeds(feeds, { concurrency = 4, onResult, signal, authOnly, includeRows = false } = {}) {
   const queue = [...feeds]
   const worker = async () => {
     while (queue.length) {
@@ -137,7 +148,7 @@ export async function loadAllFeeds(feeds, { concurrency = 4, onResult, signal, a
       onResult?.(feed.id, { status: 'loading' })
       try {
         const { rows, total, auth, failedOver } = await loadFeed(feed, { signal, authOnly })
-        onResult?.(feed.id, { status: 'ok', count: rows.length, total, auth, failedOver })
+        onResult?.(feed.id, { status: 'ok', count: rows.length, total, auth, failedOver, ...(includeRows ? { rows } : {}) })
       } catch (e) {
         if (e.name === 'AbortError') return
         onResult?.(feed.id, { status: 'error', error: e.message })

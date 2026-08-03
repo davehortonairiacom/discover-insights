@@ -44,6 +44,7 @@ export const INSIGHTS = [
     id: 'coverage-confidence', num: '01', question: 'Q1',
     name: 'Shadow AI Coverage Confidence',
     headline: 'How much of the estate can we actually see, and where are we blind',
+    dashboard: '/insights/coverage-confidence/dashboard',
     stat: { value: '7/7', caption: 'cloud connectors active · 6/9 devices enforced · browser pilot ~3 users' },
     signals: [
       { label: 'SPM Connections', feeds: ['spm-connections'] },

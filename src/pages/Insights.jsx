@@ -38,6 +38,11 @@ function InsightCard({ insight, results }) {
       <div className="flex items-start gap-2">
         <span className="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-500">{insight.num}</span>
         <span className="min-w-0 flex-1 text-sm font-semibold text-slate-800 group-hover:text-indigo-700">{insight.name}</span>
+        {insight.dashboard && (
+          <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700" title="A live dashboard is built for this report">
+            Dashboard
+          </span>
+        )}
         <ReadinessChip state={r.state} label={r.label} />
       </div>
       <p className="mt-1.5 line-clamp-2 text-xs text-slate-500">{insight.headline}</p>

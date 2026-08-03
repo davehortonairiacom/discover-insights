@@ -104,11 +104,20 @@ export default function InsightDetail() {
             </p>
           )}
         </div>
-        <button onClick={runSignals} disabled={!connected || loadable.length === 0}
-          className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 ${running ? 'bg-slate-600 hover:bg-slate-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}
-          title={connected ? `Call the ${loadable.length} feeds this report needs` : 'Connect Airia first'}>
-          {running ? 'Stop' : 'Run these signals'}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={runSignals} disabled={!connected || loadable.length === 0}
+            className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40 ${insight.dashboard ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'text-white ' + (running ? 'bg-slate-600 hover:bg-slate-500' : 'bg-indigo-600 hover:bg-indigo-500')}`}
+            title={connected ? `Call the ${loadable.length} feeds this report needs` : 'Connect Airia first'}>
+            {running ? 'Stop' : 'Run these signals'}
+          </button>
+          {insight.dashboard && (
+            <Link to={insight.dashboard}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18M7 15l4-5 3 3 5-7" /></svg>
+              Open dashboard
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
