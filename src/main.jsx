@@ -8,6 +8,11 @@ import FeedDetail from './pages/FeedDetail'
 import Insights from './pages/Insights'
 import InsightDetail from './pages/InsightDetail'
 import CoverageDashboard from './pages/CoverageDashboard'
+import McpRegisterDashboard from './pages/dash/McpRegisterDashboard'
+import ModelDeprecationDashboard from './pages/dash/ModelDeprecationDashboard'
+import CredentialRegisterDashboard from './pages/dash/CredentialRegisterDashboard'
+import DeviceWatchlistDashboard from './pages/dash/DeviceWatchlistDashboard'
+import AdoptionCurveDashboard from './pages/dash/AdoptionCurveDashboard'
 import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
 
@@ -23,6 +28,11 @@ createRoot(document.getElementById('root')).render(
           {/* Dashboards are per-insight and hand-built, so they route above the
               generic detail page rather than being generated from the catalog. */}
           <Route path="/insights/coverage-confidence/dashboard" element={<CoverageDashboard />} />
+          <Route path="/insights/mcp-register/dashboard" element={<McpRegisterDashboard />} />
+          <Route path="/insights/model-deprecation/dashboard" element={<ModelDeprecationDashboard />} />
+          <Route path="/insights/credential-register/dashboard" element={<CredentialRegisterDashboard />} />
+          <Route path="/insights/ungoverned-devices/dashboard" element={<DeviceWatchlistDashboard />} />
+          <Route path="/insights/adoption-curve/dashboard" element={<AdoptionCurveDashboard />} />
           <Route path="/insights/:insightId" element={<InsightDetail />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

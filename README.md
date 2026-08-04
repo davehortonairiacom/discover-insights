@@ -155,10 +155,41 @@ redirect points. A HAR of those two pages unblocks four of the fifteen.
 
 ### Dashboards
 
-Insight 01 has a live dashboard at `/insights/coverage-confidence/dashboard`
-([CoverageDashboard.jsx](src/pages/CoverageDashboard.jsx), computation in
-[src/lib/dashboards.js](src/lib/dashboards.js)). It reads 11 feeds and renders coverage by
-surface, a governed vs ungoverned donut, top shadow apps, and the gaps.
+Six insights have live dashboards, each at `/insights/{id}/dashboard` and linked from its
+insight page. 01 lives in [CoverageDashboard.jsx](src/pages/CoverageDashboard.jsx) with its
+computation in [src/lib/dashboards.js](src/lib/dashboards.js); the rest are in
+[src/pages/dash/](src/pages/dash/) on shared plumbing
+([useDashboardFeeds](src/lib/useDashboardFeeds.js) for loading,
+[DashShell](src/components/DashShell.jsx) for the frame, hand-rolled SVG
+[Donut](src/components/Donut.jsx) / [TrendChart](src/components/TrendChart.jsx) — no chart
+library).
+
+| Insight | Dashboard | The number that matters |
+|---|---|---|
+| 01 Coverage Confidence | governed vs ungoverned donut, coverage by surface | ungoverned share (8.1% on demo data) |
+| 03 MCP Register | routed vs direct on devices, hoarders, registered tools, in-code | 79% of device MCP configs routed |
+| 04 Model Deprecation | spend-weighted dependency, traffic ↔ inventory cross-ref | models in traffic with no registered asset |
+| 05 Credential Register | workstation + repository key registers | exposed keys (the burn-down target) |
+| 07 Device Watchlist | composite-risk ranking with printed weights, recency bands | keys where no control applies |
+| 14 Adoption Curve | cumulative applied rewrites (SVG burn-up), adoption by client | rewrites applied · success rate |
+
+Details worth knowing before extending them:
+
+- **Code-side counts** (secrets, McpServer, ModelReference) come from a chain — repos → latest
+  scan run → `/v1/CodeScanner/executions/{id}/statistics`, a bare `{FindingType: count}` map —
+  in [src/lib/codescan.js](src/lib/codescan.js), two calls per repo. When the chain returns
+  nothing the dashboards show **unknown, not zero**; those are different claims.
+- **The device join is on hostName.** Reconcile actions carry `deviceId` values like
+  `Ai-LXFGK7Q0XP`, which match the endpoint feed's `hostName` — its own `deviceId` is a
+  different (`d-…`) scheme.
+- **The endpoint feed is richer than its table columns**: `mcpRoutedServerCount` vs `mcpCount`
+  gives routed-vs-direct per device, which is the only per-asset boolean governance split in
+  the estate.
+- **The watchlist risk weights are printed on the page.** A ranking no one can interrogate is
+  an opinion with decimals.
+- **Model matching is conservative** (canonicalised containment, both directions), and the page
+  says a listed model may be a naming mismatch. Deprecation dates exist in no feed — that
+  column of the deck needs an external provider list.
 
 Two rules it follows, because a governance dashboard that flatters is worse than none:
 

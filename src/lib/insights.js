@@ -89,6 +89,7 @@ export const INSIGHTS = [
     id: 'mcp-register', num: '03', question: 'Q1',
     name: 'Shadow MCP Server Register',
     headline: 'The new supply chain: MCP servers appearing on devices and in code',
+    dashboard: '/insights/mcp-register/dashboard',
     stat: { value: '67 + 37', caption: 'MCP servers on 9 devices, plus 37 McpServer findings in code' },
     signals: [
       { label: 'Endpoint Agent', feeds: ['endpoint'] },
@@ -111,6 +112,7 @@ export const INSIGHTS = [
     id: 'model-deprecation', num: '04', question: 'Q1',
     name: 'Model Deprecation Exposure',
     headline: 'Which models the estate depends on, and which are being switched off',
+    dashboard: '/insights/model-deprecation/dashboard',
     stat: { value: '405', caption: 'models referenced across directory assets, gateway traffic and 104 in-code model references' },
     signals: [
       { label: 'SPM Directory', feeds: ['inventory-models', 'connected-ai-apps'] },
@@ -135,6 +137,7 @@ export const INSIGHTS = [
     id: 'credential-register', num: '05', question: 'Q2',
     name: 'AI Credential Exposure Register',
     headline: 'Every exposed AI key in one register, with age, and a burn-down to zero',
+    dashboard: '/insights/credential-register/dashboard',
     stat: { value: '42', caption: 'exposed AI keys: 13 on workstations + 29 in code, oldest open since Jun 10' },
     signals: [
       { label: 'Endpoint Agent', feeds: ['endpoint'] },
@@ -177,6 +180,7 @@ export const INSIGHTS = [
     id: 'ungoverned-devices', num: '07', question: 'Q2',
     name: 'Ungoverned Device Watchlist',
     headline: 'Workstations holding AI tooling and secrets where no control applies',
+    dashboard: '/insights/ungoverned-devices/dashboard',
     stat: { value: '1 device', caption: '10 plaintext keys + 16 MCP servers, no policy, unseen since Jun 20' },
     signals: [
       { label: 'Endpoint Agent', feeds: ['endpoint', 'endpoint-apps'] },
@@ -329,6 +333,7 @@ export const INSIGHTS = [
     id: 'adoption-curve', num: '14', question: 'Q4',
     name: 'Enforcement Adoption Curve',
     headline: 'Remediation actually happening: the burn-up the audit committee screenshots',
+    dashboard: '/insights/adoption-curve/dashboard',
     stat: { value: '48 / 48', caption: 'rewrites applied Jun 19 to Jul 28, 100% success · Claude Code routed on 6 of 9 devices' },
     signals: [
       { label: 'Reconcile Actions', feeds: ['endpoint-actions'] },
