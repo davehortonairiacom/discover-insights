@@ -8,6 +8,11 @@ import FeedDetail from './pages/FeedDetail'
 import Insights from './pages/Insights'
 import InsightDetail from './pages/InsightDetail'
 import CoverageDashboard from './pages/CoverageDashboard'
+import BetaIndex from './pages/beta/BetaIndex'
+import AiDiscoveryBeta from './pages/beta/AiDiscoveryBeta'
+import AppDetailBeta from './pages/beta/AppDetailBeta'
+import ExecAdoptionBeta from './pages/beta/ExecAdoptionBeta'
+import ExecGovernanceBeta from './pages/beta/ExecGovernanceBeta'
 import McpRegisterDashboard from './pages/dash/McpRegisterDashboard'
 import ModelDeprecationDashboard from './pages/dash/ModelDeprecationDashboard'
 import CredentialRegisterDashboard from './pages/dash/CredentialRegisterDashboard'
@@ -34,6 +39,12 @@ createRoot(document.getElementById('root')).render(
           <Route path="/insights/ungoverned-devices/dashboard" element={<DeviceWatchlistDashboard />} />
           <Route path="/insights/adoption-curve/dashboard" element={<AdoptionCurveDashboard />} />
           <Route path="/insights/:insightId" element={<InsightDetail />} />
+          {/* Insights Beta — dashboards derived from competitor screens. */}
+          <Route path="/beta" element={<BetaIndex />} />
+          <Route path="/beta/ai-discovery" element={<AiDiscoveryBeta />} />
+          <Route path="/beta/ai-discovery/:app" element={<AppDetailBeta />} />
+          <Route path="/beta/exec-adoption" element={<ExecAdoptionBeta />} />
+          <Route path="/beta/exec-governance" element={<ExecGovernanceBeta />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Route>
