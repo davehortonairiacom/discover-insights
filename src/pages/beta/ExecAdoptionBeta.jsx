@@ -5,6 +5,8 @@ import BetaShell from '../../components/BetaShell'
 import AppIcon, { domainsFromEvents, appDomain } from '../../components/AppIcon'
 import { Panel, GapNote, Bar } from '../../components/DashShell'
 import { useDashboardFeeds, rowsOf, popOf, isSample } from '../../lib/useDashboardFeeds'
+import { airiaFetch } from '../../lib/airia'
+import { DEMO_USAGE } from '../../lib/demoData'
 
 const nf = new Intl.NumberFormat()
 const FEEDS = ['shadow-ai-top-apps', 'users', 'inventory-agents', 'inventory-external-agents', 'cost-agents', 'cost-users', 'gateway-monitoring', 'browser-events']
@@ -13,8 +15,17 @@ const FEEDS = ['shadow-ai-top-apps', 'users', 'inventory-agents', 'inventory-ext
 // penetration, agent population, and the platforms hosting it. Same widgets
 // here, with Airia's own populations — and floors labelled as floors.
 export default function ExecAdoptionBeta() {
-  const hook = useDashboardFeeds(FEEDS)
-  const { results } = hook
+  const hook = useDashboardFeeds(FEEDS, {
+    allowDemo: true,
+    // The server-side daily adoption series (verified by probe against the
+    // live spec) — the real version of the trend Reco charts, replacing the
+    // single-page cumulative fallback whenever a connection is present.
+    extra: async (signal) => {
+      const j = await airiaFetch('/v1/ShadowAiEvents/analytics/usage-over-time', { signal })
+      return { usage: Array.isArray(j?.dataPoints) ? j.dataPoints : null }
+    },
+  })
+  const { results, extras, demo } = hook
 
   const apps = rowsOf(results['shadow-ai-top-apps'])
   const usersPop = popOf(results['users'])
@@ -49,8 +60,13 @@ export default function ExecAdoptionBeta() {
 
   const eventDomains = domainsFromEvents(rowsOf(results['browser-events']))
 
-  // Reco trends adoption over months; one page of events is the honest window
-  // this app has. Cumulative events across it, labelled as such.
+  // The daily series: demo fixture in demo mode, the server's own aggregation
+  // when connected. Falls back to cumulative events across the loaded page —
+  // the honest window — when neither is available.
+  const usage = (demo ? DEMO_USAGE : extras?.usage)
+    ?.map((d) => ({ ...d, date: new Date(d.date) }))
+    .filter((d) => !Number.isNaN(+d.date))
+    .sort((a, b) => a.date - b.date)
   const eventPoints = rowsOf(results['browser-events'])
     .map((e) => new Date(e.timestamp))
     .filter((d) => !Number.isNaN(+d))
@@ -123,13 +139,36 @@ export default function ExecAdoptionBeta() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Browser AI activity" sub="Cumulative events across the newest page — the honest window, not a history.">
-          <div className="mt-3">
-            <TrendChart points={eventPoints} label="Cumulative browser AI events" />
-          </div>
-          <GapNote>
-            Reco trends apps and agents over 90 days. Building that here needs the pagination walk (or a persisted harvest) Discovery deliberately doesn't do yet — one page is a window, and it's labelled as one.
-          </GapNote>
+        <Panel title="AI adoption over time"
+          sub={usage?.length
+            ? `Daily events and unique users${demo ? ' — fabricated series' : ' from the server-side aggregation'}.`
+            : 'Cumulative events across the newest page — the honest window, not a history.'}>
+          {usage?.length ? (
+            <div className="mt-3 space-y-3">
+              <div>
+                <div className="text-[11px] font-medium text-slate-400">Events / day</div>
+                <TrendChart points={usage.map((d) => ({ date: d.date, value: d.eventCount || 0 }))} height={110} label="Daily browser AI events" />
+              </div>
+              <div>
+                <div className="text-[11px] font-medium text-slate-400">Unique users / day</div>
+                <TrendChart points={usage.map((d) => ({ date: d.date, value: d.uniqueUsers || 0 }))} height={110} color="#0ea5e9" label="Daily unique AI users" />
+              </div>
+              {!demo && (
+                <div className="text-[11px] text-slate-400">
+                  Server-side series from /v1/ShadowAiEvents/analytics/usage-over-time — a real daily aggregation, not a page walk.
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="mt-3">
+                <TrendChart points={eventPoints} label="Cumulative browser AI events" />
+              </div>
+              <GapNote>
+                The server exposes a daily series at /v1/ShadowAiEvents/analytics/usage-over-time (verified by probe); it loads here once a connection is present. Until then this is one page of events, cumulatively, labelled as the window it is.
+              </GapNote>
+            </>
+          )}
         </Panel>
 
         <Panel title="Busiest agents, 30d" sub="Executions from the Cost by Agent rollup, with reliability.">

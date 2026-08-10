@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { betaById } from '../lib/insightsBeta'
+import { setDemoData } from '../lib/demoData'
 
 // Header + connection banner + progress bar shared by the Insights Beta
 // dashboards — the beta counterpart of DashShell, which is bound to the
 // fifteen-insight catalog and links back to /insights.
 export default function BetaShell({ betaId, title, subtitle, hook, children, backTo = '/beta', backLabel = 'Insights Beta' }) {
   const entry = betaById(betaId)
-  const { connected, feeds, running, ranAt, run, done } = hook
+  const { connected, demo, feeds, running, ranAt, run, done } = hook
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -18,7 +19,11 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
           <h1 className="flex items-center gap-2 text-xl font-semibold">
             {title}
             <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">Beta</span>
-            {ranAt && !running && (
+            {demo ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Demo data
+              </span>
+            ) : ranAt && !running && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Live
               </span>
@@ -29,7 +34,7 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
         </div>
         <div className="flex items-center gap-2">
           {ranAt && <span className="text-xs text-slate-400">as of {ranAt.toLocaleTimeString()}</span>}
-          <button onClick={run} disabled={!connected}
+          <button onClick={run} disabled={!connected && !demo}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 ${running ? 'bg-slate-600 hover:bg-slate-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}>
             {running
               ? <><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="animate-spin"><path d="M21 12a9 9 0 11-6.2-8.6" /></svg>Stop</>
@@ -38,7 +43,14 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
         </div>
       </div>
 
-      {!connected && (
+      {demo && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>
+          <span><span className="font-semibold">Demo data.</span> Every figure on this page is a fabricated sample record, not a live response. Flip the toggle in the top bar to return to the real feeds.</span>
+        </div>
+      )}
+
+      {!connected && !demo && (
         <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>
           <span>No Airia connection. This dashboard reads {feeds.length} feeds.</span>
@@ -58,7 +70,9 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
       {children}
 
       <p className="mt-4 text-[11px] text-slate-400">
-        Every figure traces to a field in a live response. Counts from a single page are floors and are labelled; server-reported totals are used where the API supplies them. Widgets the competitor computes from data no Airia feed exposes are shown as gaps, not approximated.
+        {demo
+          ? 'Demo data is active: every figure on this page is fabricated for layout preview and traces to nothing. Clear demo data to return to live responses.'
+          : 'Every figure traces to a field in a live response. Counts from a single page are floors and are labelled; server-reported totals are used where the API supplies them. Widgets the competitor computes from data no Airia feed exposes are shown as gaps, not approximated.'}
       </p>
     </div>
   )

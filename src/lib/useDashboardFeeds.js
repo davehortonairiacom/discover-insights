@@ -2,14 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { feedById, isLoadable } from './feeds'
 import { loadAllFeeds } from './airia'
 import { useConnection, isConnected } from './connection'
+import { useDemoActive, demoResult } from './demoData'
 
 // The loading pattern every dashboard shares: load the named feeds with rows,
 // report results as they land, auto-run once a credential is present.
 // `extra` is an optional async (signal) => value for anything beyond the feed
 // catalog (a stats chain, a bare-array endpoint); its result lands in `extras`.
-export function useDashboardFeeds(feedIds, { extra } = {}) {
+// `allowDemo` lets a page honour the fabricated demo records (Insights Beta
+// only) — when the demo flag is on, feeds resolve from fixtures instead of the
+// API and `demo` is returned true so the page can label every figure.
+export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {
   const conn = useConnection()
   const connected = isConnected(conn)
+  const demo = useDemoActive() && Boolean(allowDemo)
   const [results, setResults] = useState({})
   const [extras, setExtras] = useState(null)
   const [running, setRunning] = useState(false)
@@ -20,6 +25,12 @@ export function useDashboardFeeds(feedIds, { extra } = {}) {
   const feeds = useMemo(() => feedIds.map(feedById).filter((f) => f && isLoadable(f)), [feedIds])
 
   async function run() {
+    if (demo) {
+      const seeded = {}
+      for (const f of feeds) { const r = demoResult(f.id); if (r) seeded[f.id] = r }
+      setResults(seeded); setExtras(null); setRanAt(new Date())
+      return
+    }
     if (running) { abortRef.current?.abort(); setRunning(false); return }
     const ctrl = new AbortController()
     abortRef.current = ctrl
@@ -34,11 +45,17 @@ export function useDashboardFeeds(feedIds, { extra } = {}) {
     } finally { setRunning(false) }
   }
 
+  // Demo takes precedence while on; clearing it drops the fabricated records
+  // immediately — back to live results if connected, an empty state if not.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (connected) run() }, [connected])
+  useEffect(() => {
+    if (demo) run()
+    else if (connected) run()
+    else { setResults({}); setExtras(null); setRanAt(null) }
+  }, [connected, demo])
 
   const done = Object.values(results).filter((r) => r.status === 'ok' || r.status === 'error')
-  return { connected, feeds, results, extras, running, ranAt, run, done }
+  return { connected, demo, feeds, results, extras, running, ranAt, run, done }
 }
 
 /* Shared readers over a feed result. */

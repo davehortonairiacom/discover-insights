@@ -14,7 +14,7 @@ const isAdmin = (u) => /admin/i.test(JSON.stringify(u.roles ?? ''))
 // The identity widgets come from /v1/Users; the compliance analog pairs the
 // constraint rules with the violation feeds they produce.
 export default function ExecGovernanceBeta() {
-  const hook = useDashboardFeeds(FEEDS)
+  const hook = useDashboardFeeds(FEEDS, { allowDemo: true })
   const { results } = hook
 
   const users = rowsOf(results['users'])

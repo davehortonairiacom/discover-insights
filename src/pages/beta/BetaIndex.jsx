@@ -20,7 +20,7 @@ export default function BetaIndex() {
           <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">Beta</span>
         </h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          Dashboards derived from Reco's AI-governance screens (demo.us.reco.ai), rebuilt on the Airia feeds in the catalog and grouped by the persona each one serves. Each widget maps to the feed that supplies it; where no feed does, the gap is stated rather than approximated.
+          Dashboards derived from Reco's AI-governance screens (demo.us.reco.ai) and the gap-analysis recommendations built on them, rebuilt on the Airia feeds in the catalog and grouped by the persona each one serves. Each widget maps to the feed that supplies it; where no feed does, the gap is stated rather than approximated. The Remediation Center closes the loop: findings from every dashboard land in one queue with tracked statuses.
         </p>
       </div>
 

@@ -11,8 +11,15 @@ import CoverageDashboard from './pages/CoverageDashboard'
 import BetaIndex from './pages/beta/BetaIndex'
 import AiDiscoveryBeta from './pages/beta/AiDiscoveryBeta'
 import AppDetailBeta from './pages/beta/AppDetailBeta'
+import UserDetailBeta from './pages/beta/UserDetailBeta'
 import ExecAdoptionBeta from './pages/beta/ExecAdoptionBeta'
 import ExecGovernanceBeta from './pages/beta/ExecGovernanceBeta'
+import UserRiskBeta from './pages/beta/UserRiskBeta'
+import ShadowGovernedBeta from './pages/beta/ShadowGovernedBeta'
+import PrivacyExposureBeta from './pages/beta/PrivacyExposureBeta'
+import PlatformMcpBeta from './pages/beta/PlatformMcpBeta'
+import FinOpsBeta from './pages/beta/FinOpsBeta'
+import RemediationBeta from './pages/beta/RemediationBeta'
 import McpRegisterDashboard from './pages/dash/McpRegisterDashboard'
 import ModelDeprecationDashboard from './pages/dash/ModelDeprecationDashboard'
 import CredentialRegisterDashboard from './pages/dash/CredentialRegisterDashboard'
@@ -42,9 +49,16 @@ createRoot(document.getElementById('root')).render(
           {/* Insights Beta — dashboards derived from competitor screens. */}
           <Route path="/beta" element={<BetaIndex />} />
           <Route path="/beta/ai-discovery" element={<AiDiscoveryBeta />} />
+          <Route path="/beta/ai-discovery/user/:email" element={<UserDetailBeta />} />
           <Route path="/beta/ai-discovery/:app" element={<AppDetailBeta />} />
           <Route path="/beta/exec-adoption" element={<ExecAdoptionBeta />} />
           <Route path="/beta/exec-governance" element={<ExecGovernanceBeta />} />
+          <Route path="/beta/user-risk" element={<UserRiskBeta />} />
+          <Route path="/beta/shadow-governed" element={<ShadowGovernedBeta />} />
+          <Route path="/beta/privacy-exposure" element={<PrivacyExposureBeta />} />
+          <Route path="/beta/platform-mcp" element={<PlatformMcpBeta />} />
+          <Route path="/beta/finops-spend" element={<FinOpsBeta />} />
+          <Route path="/beta/remediation" element={<RemediationBeta />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Route>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Logo from './Logo'
+import { useDemoActive, setDemoData } from '../lib/demoData'
 
 const AVATAR_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6']
 function seedIndex(s, n) { let h = 0; for (let i = 0; i < (s || '').length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % n }
@@ -13,6 +14,10 @@ export default function TopBar({ onToggleSidebar }) {
   const [q, setQ] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const searchRef = useRef(null)
+  const demo = useDemoActive()
+  // The demo/real switch only affects the Insights Beta pages, so it only
+  // appears while you are in that section.
+  const onBeta = useLocation().pathname.startsWith('/beta')
 
   // ⌘K / Ctrl+K focuses the search box (the badge advertises this shortcut).
   useEffect(() => {
@@ -39,6 +44,16 @@ export default function TopBar({ onToggleSidebar }) {
       </form>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        {onBeta && (
+          <button role="switch" aria-checked={demo} onClick={() => setDemoData(!demo)}
+            title={demo ? 'Showing fabricated sample records — switch back to real feeds' : 'Populate the Insights Beta pages with fabricated sample records'}
+            className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50">
+            <span className={`text-xs font-medium ${demo ? 'text-amber-600' : 'text-slate-500'}`}>{demo ? 'Demo data' : 'Real data'}</span>
+            <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${demo ? 'bg-amber-500' : 'bg-slate-300'}`}>
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${demo ? 'left-[18px]' : 'left-0.5'}`} />
+            </span>
+          </button>
+        )}
         <div className="relative">
           <button onClick={() => setMenuOpen((v) => !v)} className="flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-100">
             <span className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ backgroundColor: AVATAR_COLORS[seedIndex(USER.email, AVATAR_COLORS.length)] }}>{initials(USER.name)}</span>

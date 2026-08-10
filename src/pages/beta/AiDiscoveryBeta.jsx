@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import BetaShell from '../../components/BetaShell'
 import AppIcon, { normApp as norm, domainsFromEvents, appDomain } from '../../components/AppIcon'
 import { GapNote } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf, popOf } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, popOf, daysSince } from '../../lib/useDashboardFeeds'
+import { useAppActions, clearActions, overrideCount } from '../../lib/appActions'
 
 const nf = new Intl.NumberFormat()
-const FEEDS = ['shadow-ai-top-apps', 'browser-events', 'endpoint-apps', 'inventory-agents', 'inventory-external-agents', 'cloud-ai-platform']
+const FEEDS = ['shadow-ai-top-apps', 'browser-events', 'endpoint-apps', 'inventory-agents', 'inventory-external-agents', 'cloud-ai-platform', 'users']
 
 // Vendor-rank hexagon, from the endpoint agent's securityScore. Letter grades
 // and 0–100 scores both occur in the wild, so tone on either; grey n/a when
@@ -65,10 +66,14 @@ function BandStat({ value, label, pill = 'bg-sky-100 text-sky-700' }) {
 // the inventory here is a merge keyed on application name, laid out after the
 // competitor's inventory in this app's light theme.
 export default function AiDiscoveryBeta() {
-  const hook = useDashboardFeeds(FEEDS)
+  const hook = useDashboardFeeds(FEEDS, { allowDemo: true })
   const { results } = hook
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  // Two angles on the same estate: the apps (drill into users) and the users
+  // (everyone seen, and which AI apps each of them touches).
+  const [view, setView] = useState('apps')
+  const actions = useAppActions()
 
   const apps = rowsOf(results['shadow-ai-top-apps'])
   const events = rowsOf(results['browser-events'])
@@ -115,6 +120,34 @@ export default function AiDiscoveryBeta() {
     .filter((a) => !q || norm(a.sourceApplication).includes(q) || norm(domainOf(a.sourceApplication)).includes(q))
 
   const maxUsers = Math.max(...apps.map((a) => a.uniqueUserCount || 0), 1)
+
+  // ---- The user angle: everyone seen touching AI, from events + OAuth grants,
+  // joined to the directory for names. Only users the surfaces actually saw —
+  // the directory alone doesn't put someone in the AI estate.
+  const directory = new Map(rowsOf(results['users']).map((u) => [u.email, u]))
+  const byUser = new Map()
+  const userRec = (email) => {
+    if (!byUser.has(email)) byUser.set(email, { email, apps: new Set(), events: 0, blocked: 0, lastSeen: null, grants: [] })
+    return byUser.get(email)
+  }
+  for (const e of events) {
+    if (!e.userEmail) continue
+    const r = userRec(e.userEmail)
+    r.events += 1
+    if (/block|deny/i.test(String(e.actionTaken || ''))) r.blocked += 1
+    if (e.sourceApplication) r.apps.add(e.sourceApplication)
+    if (!r.lastSeen || new Date(e.timestamp) > new Date(r.lastSeen)) r.lastSeen = e.timestamp
+  }
+  for (const g of grants) {
+    if (!g.isAIService || !g.userIdentifier) continue
+    const r = userRec(g.userIdentifier)
+    r.grants.push(g.appName)
+  }
+  const userRows = [...byUser.values()]
+    .sort((a, b) => b.events - a.events)
+    .filter((u) => !q || norm(u.email).includes(q) || [...u.apps].some((a) => norm(a).includes(q)))
+
+  const overrides = overrideCount(actions)
 
   return (
     <BetaShell betaId="ai-discovery" hook={hook}
@@ -165,18 +198,102 @@ export default function AiDiscoveryBeta() {
           </div>
         </div>
 
-        {/* Toolbar. */}
+        {/* Toolbar: the two angles, plus search and the override reset. */}
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-3">
-          <div className="text-sm font-semibold text-slate-800">Showing {nf.format(shown.length)} AI Apps</div>
+          <div className="flex rounded-lg bg-slate-100 p-0.5">
+            {[['apps', `AI Apps · ${nf.format(shown.length)}`], ['users', `Users · ${nf.format(userRows.length)}`]].map(([id, label]) => (
+              <button key={id} onClick={() => setView(id)}
+                className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors ${view === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {overrides > 0 && (
+            <button onClick={clearActions}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+              title="Remove every locally-recorded revoke/block override">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /></svg>
+              Clear {overrides} override{overrides === 1 ? '' : 's'}
+            </button>
+          )}
           <div className="relative ml-auto w-full max-w-xs">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
               className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="App name or domain…"
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={view === 'apps' ? 'App name or domain…' : 'User or app…'}
               className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
           </div>
         </div>
 
+        {/* The user angle: everyone the surfaces saw, and what each touches. */}
+        {view === 'users' && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-[10px] uppercase tracking-wider text-slate-400">
+                  <th className="px-5 py-2.5 font-semibold">User</th>
+                  <th className="px-3 py-2.5 font-semibold">AI Apps Used</th>
+                  <th className="px-3 py-2.5 font-semibold">Events</th>
+                  <th className="px-3 py-2.5 font-semibold">Blocked</th>
+                  <th className="px-3 py-2.5 font-semibold">OAuth Grants</th>
+                  <th className="px-3 py-2.5 font-semibold">Last Seen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {userRows.length === 0 ? (
+                  <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-400">No user activity in the loaded windows.</td></tr>
+                ) : userRows.map((u) => {
+                  const person = directory.get(u.email)
+                  const userOverrides = Object.keys(actions).filter((k) => k.endsWith(`|${u.email}`)).length
+                  return (
+                    <tr key={u.email} onClick={() => navigate(`/beta/ai-discovery/user/${encodeURIComponent(u.email)}`)}
+                      className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50"
+                      title={`Open ${u.email}'s AI estate`}>
+                      <td className="px-5 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[11px] font-bold text-indigo-600">
+                            {(person ? `${person.firstName?.[0] || ''}${person.lastName?.[0] || ''}` : u.email.slice(0, 2)).toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-slate-800">{person ? `${person.firstName} ${person.lastName}` : u.email}</div>
+                            <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-400">
+                              {person && u.email}
+                              {person?.isActive === false && <span className="rounded bg-red-50 px-1 py-px text-[9px] font-semibold text-red-600">deactivated</span>}
+                              {userOverrides > 0 && <span className="rounded bg-amber-50 px-1 py-px text-[9px] font-semibold text-amber-700">{userOverrides} override{userOverrides === 1 ? '' : 's'}</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex items-center gap-1">
+                          {[...u.apps].slice(0, 6).map((a) => (
+                            <Link key={a} to={`/beta/ai-discovery/${encodeURIComponent(a)}`} title={a} onClick={(e) => e.stopPropagation()}>
+                              <AppIcon name={a} domain={domainOf(a)} className="h-6 w-6" />
+                            </Link>
+                          ))}
+                          {u.apps.size > 6 && <span className="text-[11px] text-slate-400">+{u.apps.size - 6}</span>}
+                          {u.apps.size === 0 && <span className="text-[11px] text-slate-400">grant only</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums text-slate-600">{nf.format(u.events)}</td>
+                      <td className="px-3 py-2.5">
+                        {u.blocked ? <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-600 ring-1 ring-red-200">{u.blocked}</span> : <span className="text-slate-300">0</span>}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        {u.grants.length ? (
+                          <span className="truncate text-[11px] text-amber-700" title={u.grants.join(', ')}>{u.grants.length} · {u.grants[0]}{u.grants.length > 1 ? '…' : ''}</span>
+                        ) : <span className="text-slate-300">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-slate-500">{u.lastSeen ? (daysSince(u.lastSeen) === 0 ? 'today' : `${daysSince(u.lastSeen)}d ago`) : '—'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
         {/* Inventory. */}
+        {view === 'apps' && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -245,6 +362,7 @@ export default function AiDiscoveryBeta() {
             </tbody>
           </table>
         </div>
+        )}
 
         {/* OAuth-connected AI apps, the highest-risk discovery surface. */}
         {aiGrantApps.length > 0 && (
