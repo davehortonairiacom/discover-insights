@@ -10,14 +10,46 @@ audit reports in `Airia-Discover-Insights`. The design mirrors the `queue/` app 
 
 React 19 · Vite 7 · Tailwind v4 (config-free, via `@tailwindcss/vite`) · react-router 7
 
-## Run
+## First run
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000
 ```
 
-Then open **Settings**, paste your Airia bearer token, and hit **Test connection**.
+**1. Get a bearer token from the tenant you want to look at.** Sign in to that tenant's Airia UI
+in Chrome → DevTools → Network → click any `*.api.airia.ai` request → Headers → copy
+`authorization`. The token is scoped to whoever you signed in as, so the whole app shows that
+org's estate and nothing else.
+
+**2. Settings → paste it.** Set **Airia API base URL** to the tenant's *API* host
+(`https://{tenant}.api.airia.ai` — not the UI host), paste into **Bearer token (JWT)**, hit
+**Test** to confirm it answers, then **Save credentials**. Paste it however you copied it — bare,
+`Bearer …`, or a whole `Authorization:` header. Once saved, the panel names the user and org the
+token belongs to and counts down its remaining life.
+
+**3. You have about five minutes.** Airia's access tokens live ~300 seconds. Everything you
+want to load has to load inside that window, so go straight from Settings to whatever you came
+to see. When it lapses, requests 401 and the badge reads **Token expired** — re-copy from the
+same tab and paste again. If you also hold a long-lived `ak-` API key, add it in Settings and
+requests fail over to it on 401/403, which removes most of the time pressure.
+
+**4. Then look at Insights.** Two surfaces, both fed by that one token:
+
+- **Insights** — the fifteen audit reports. **Check signals** on the index calls each report's
+  feeds and reports row counts, so you can see which are buildable against *this* tenant before
+  opening anything. Six carry live dashboards.
+- **Insights Beta** — the persona dashboards (AI Discovery, User Risk, Shadow vs Governed,
+  Privacy Exposure, Platform MCP, FinOps, Remediation). Each loads its own feeds on arrival and
+  re-runs from the button in its header.
+- **Feeds** — the raw catalog. **Run all feeds** calls every mapped endpoint four at a time and
+  reports per-feed row counts and failures. Worth doing once on a new tenant: it tells you what
+  that tenant actually exposes, and it is the fastest way to spot a token that expired mid-run.
+
+**No token to hand?** The Insights Beta pages have a **Real data / Demo data** switch in the top
+bar that populates them with fabricated sample records, so the layouts can be walked through
+without a tenant. It is opt-in, banner-flagged on every page, and the Feeds catalog and the
+fifteen main insights ignore it — they always read the real API.
 
 ```bash
 npm run build    # -> dist/
