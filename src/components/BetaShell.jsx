@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { betaById } from '../lib/insightsBeta'
 import { setDemoData } from '../lib/demoData'
+import { ProvenanceSection } from './Provenance'
 
 // Header + connection banner + progress bar shared by the Insights Beta
 // dashboards — the beta counterpart of DashShell, which is bound to the
@@ -12,10 +13,13 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
     <div>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to={backTo} className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
-            {backLabel}
-          </Link>
+          {/* The index itself is the top of this section, so it passes backTo={null}. */}
+          {backTo && (
+            <Link to={backTo} className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+              {backLabel}
+            </Link>
+          )}
           <h1 className="flex items-center gap-2 text-xl font-semibold">
             {title}
             <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">Beta</span>
@@ -68,6 +72,10 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
       )}
 
       {children}
+
+      {/* Every beta dashboard documents itself, from the same model that renders
+          the ⓘ beside each panel. The index passes no betaId and gets nothing. */}
+      <ProvenanceSection dashboardId={betaId} />
 
       <p className="mt-4 text-[11px] text-slate-400">
         {demo
