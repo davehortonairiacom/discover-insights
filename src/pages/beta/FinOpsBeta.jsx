@@ -3,7 +3,7 @@ import BetaShell from '../../components/BetaShell'
 import Kpi from '../../components/Kpi'
 import Donut from '../../components/Donut'
 import { Panel, GapNote, Bar } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 
 const nf = new Intl.NumberFormat()
 const money = (n) => `$${nf.format(Math.round(Number(n) || 0))}`
@@ -44,21 +44,21 @@ export default function FinOpsBeta() {
   const maxBucket = Math.max(...buckets.map((b) => (b.counted || 0) + (b.warning || 0) + (b.blocked || 0)), 1)
 
   return (
-    <BetaShell betaId="finops-spend" hook={hook}
+    <BetaShell betaId="finops-spend" provenanceId="finops-spend" hook={hook}
       title="FinOps · Spend by Identity"
       subtitle="Where the AI money goes — by person, agent, and model — with budgets against their limits and the spend that bought nothing.">
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Kpi label="Model spend, 30d" value={results['cost-models'] ? money(modelSpend) : '—'}
+        <Kpi label="Model spend, 30d" value={feedAnswered(results['cost-models']) ? money(modelSpend) : '—'}
           sub="sum of the loaded Cost by Model rows" hint="A floor: sums the loaded page of /metrics/api/v1/Insights/aggregated/models — the /totals sibling reports the tenant-wide figure" />
-        <Kpi label="Tokens, 30d" value={results['cost-models'] ? nf.format(totalTokens) : '—'} sub="input + output across loaded models" />
-        <Kpi label="Spend with zero outcomes" value={results['cost-agents'] ? money(wastedCost) : '—'}
+        <Kpi label="Tokens, 30d" value={feedAnswered(results['cost-models']) ? nf.format(totalTokens) : '—'} sub="input + output across loaded models" />
+        <Kpi label="Spend with zero outcomes" value={feedAnswered(results['cost-agents']) ? money(wastedCost) : '—'}
           tone={wastedCost ? 'bad' : 'ok'}
           sub={wasted.length ? `${wasted.length} agent${wasted.length === 1 ? '' : 's'} at 0% success` : 'no agent at 0% success'} />
-        <Kpi label="Budgets blocking" value={results['budget-evaluations'] ? nf.format(budgetsBlocked.length) : '—'}
+        <Kpi label="Budgets blocking" value={feedAnswered(results['budget-evaluations']) ? nf.format(budgetsBlocked.length) : '—'}
           tone={budgetsBlocked.length ? 'bad' : 'ok'}
           sub={budgetsWarning.length ? `plus ${budgetsWarning.length} in warning` : 'requests being refused'} />
-        <Kpi label="Identities with spend" value={results['cost-users'] ? nf.format(costUsers.length) : '—'} sub="30-day per-user rollup" />
+        <Kpi label="Identities with spend" value={feedAnswered(results['cost-users']) ? nf.format(costUsers.length) : '—'} sub="30-day per-user rollup" />
       </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-3">

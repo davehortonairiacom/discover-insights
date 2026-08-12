@@ -17,7 +17,7 @@ export function Panel({ title, sub, right, children, className = '' }) {
               exists in the model. */}
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
             {title}
-            {typeof title === 'string' && <TitleTip title={title} />}
+            {typeof title === 'string' && <TitleTip title={title} role="panel" />}
           </h2>
           {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
         </div>

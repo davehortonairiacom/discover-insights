@@ -7,8 +7,11 @@ import BuildabilityBadge from './Buildability'
 // dashboards. (It kept the BetaShell name from when the section was called
 // Insights Beta; the section is now simply Insights.)
 export default function BetaShell({ betaId, provenanceId, title, subtitle, hook, children, backTo = '/insights', backLabel = 'Insights' }) {
-  // The index has no betaId but does have provenance of its own.
-  const provId = provenanceId ?? betaId
+  // Provenance is addressed explicitly, never inherited from betaId. The drill-in
+  // pages pass betaId so they get the section's chrome, but their panels are not
+  // the parent dashboard's — inheriting made their footer document 14 panels that
+  // live on another page.
+  const provId = provenanceId ?? null
   const entry = betaById(betaId)
   const { connected, demo, feeds, running, ranAt, run, done } = hook
   return (

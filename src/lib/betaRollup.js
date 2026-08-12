@@ -107,14 +107,17 @@ const severityBars = (severities, caption) => {
     ['Medium', 2, CLS.warn],
     ['Low', 1, CLS.alt],
   ]
-  return bars(
-    buckets.map(([label, rank, color]) => ({
+  // Deliberately NOT via bars(): that sorts by value, which is correct for a
+  // ranking and wrong for an ordinal scale. Severity order is the whole point of
+  // the chart, so the buckets keep theirs and only empty ones are dropped.
+  const items = buckets
+    .map(([label, rank, color]) => ({
       label,
       color,
       value: severities.filter((s) => sevRank(s) === rank).length,
-    })),
-    { caption },
-  )
+    }))
+    .filter((b) => b.value > 0)
+  return items.length ? { kind: 'bars', caption, items } : null
 }
 
 // One metric per dashboard, keyed by beta id. `ctx` carries what only the page

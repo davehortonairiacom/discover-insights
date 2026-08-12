@@ -159,7 +159,7 @@ export default function PrivacyExposureBeta() {
   }).sort((a, b) => b.total - a.total)
 
   return (
-    <BetaShell betaId="privacy-exposure" hook={hook}
+    <BetaShell betaId="privacy-exposure" provenanceId="privacy-exposure" hook={hook}
       title="Privacy · Data Exposure"
       subtitle="What left the boundary — the data types involved, the identities behind them, and whether policy stopped it at the source.">
 

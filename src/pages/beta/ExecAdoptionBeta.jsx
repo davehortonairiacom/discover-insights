@@ -4,7 +4,7 @@ import TrendChart from '../../components/TrendChart'
 import BetaShell from '../../components/BetaShell'
 import AppIcon, { domainsFromEvents, appDomain } from '../../components/AppIcon'
 import { Panel, GapNote, Bar } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf, popOf, isSample } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, popOf, isSample, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { airiaFetch } from '../../lib/airia'
 import { DEMO_USAGE } from '../../lib/demoData'
 
@@ -76,21 +76,21 @@ export default function ExecAdoptionBeta() {
   const maxApp = Math.max(...apps.map((a) => a.uniqueUserCount || 0), 1)
 
   return (
-    <BetaShell betaId="exec-adoption" hook={hook}
+    <BetaShell betaId="exec-adoption" provenanceId="exec-adoption" hook={hook}
       title="Executive · AI Adoption"
       subtitle="The estate at a glance — apps by reach, the agent population, models in live traffic, and who is adopting fastest.">
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="AI apps observed" value={results['shadow-ai-top-apps'] ? nf.format(apps.length) : '—'}
+        <Kpi label="AI apps observed" value={feedAnswered(results['shadow-ai-top-apps']) ? nf.format(apps.length) : '—'}
           sub="top-apps window (server caps at 20)"
           hint="/v1/ShadowAiEvents/analytics/top-apps — server-side aggregation of the busiest apps" />
         <Kpi label="AI agents" value={agentsRegistered != null || agentsDiscovered != null ? nf.format((agentsRegistered || 0) + (agentsDiscovered || 0)) : '—'}
           sub={`${agentsRegistered != null ? nf.format(agentsRegistered) : '?'} registered · ${agentsDiscovered != null ? nf.format(agentsDiscovered) : '?'} discovered outside`}
           hint="assets.totalCount from /v1/AiAssets — server-reported populations, not page counts" />
-        <Kpi label="Models in traffic" value={results['gateway-monitoring'] ? nf.format(modelsInTraffic) : '—'}
+        <Kpi label="Models in traffic" value={feedAnswered(results['gateway-monitoring']) ? nf.format(modelsInTraffic) : '—'}
           sub="distinct models, latest gateway page"
           hint="requestModel across the newest page of /v1/Feed/gateway/v2 — /v1/Feed/gateway/v2/models reports 43 all-time on the demo tenant" />
-        <Kpi label="Active AI users, 30d" value={results['cost-users'] ? nf.format(popOf(results['cost-users'])) : '—'}
+        <Kpi label="Active AI users, 30d" value={feedAnswered(results['cost-users']) ? nf.format(popOf(results['cost-users'])) : '—'}
           sub={usersPop ? `of ${nf.format(usersPop)} directory users${usersSampled ? '' : ' (first page)'}` : 'directory size unknown'}
           hint="Users with executions in the 30-day metrics rollup" />
       </div>

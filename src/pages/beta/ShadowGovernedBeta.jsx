@@ -127,7 +127,7 @@ export default function ShadowGovernedBeta() {
   const btn = 'rounded-md px-2 py-1 text-[11px] font-semibold ring-1 transition-colors'
 
   return (
-    <BetaShell betaId="shadow-governed" hook={hook}
+    <BetaShell betaId="shadow-governed" provenanceId="shadow-governed" hook={hook}
       title="Security · Shadow vs Governed"
       subtitle="How much of the observed AI estate is governed, how much runs in the shadows — and the levers that move the number.">
 

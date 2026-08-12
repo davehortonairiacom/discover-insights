@@ -1056,7 +1056,7 @@ export const PROVENANCE = {
         caveats: ['Failing-agent and budget items carry NO timestamp by construction, so they are counted as undated and never plotted — the panel states how many.'],
       },
       {
-        key: 'panel-queue-table', name: 'Queue',
+        key: 'panel-queue-table', name: 'Queue table',
         reads: [{ feed: 'dlp-violations', fields: ['(via derivation)'] }],
         derivation: 'Filterable by status, type and free text; sorted by status then severity. Capped at 30 rows with the remainder counted.',
         joins: [],

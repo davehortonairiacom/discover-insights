@@ -55,7 +55,13 @@ export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {
   }, [connected, demo])
 
   const done = Object.values(results).filter((r) => r.status === 'ok' || r.status === 'error')
-  return { connected, demo, feeds, results, extras, running, ranAt, run, done }
+  // Has a run FINISHED? Anything recording a reading needs this, and counting
+  // `done` against `feeds` is the wrong test: in demo mode only feeds with a
+  // fixture ever land in `results`, so that count never reaches `feeds.length`.
+  // `ranAt` is the honest signal — set after Promise.all in the live path and
+  // straight away in the demo path, and left unset when a run throws.
+  const complete = !running && ranAt != null
+  return { connected, demo, feeds, results, extras, running, ranAt, run, done, complete }
 }
 
 /* Shared readers over a feed result. */

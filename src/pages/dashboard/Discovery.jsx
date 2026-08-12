@@ -58,7 +58,7 @@ export default function Discovery() {
   const posture = postureScore(results, { ungovernedPct: totals?.ungovernedPct ?? null, exposureStats: exp })
   // Recorded from every screen so history accrues wherever the user lands.
   const history = usePostureHistory(hook.demo ? 'demo' : 'live',
-    postureMetrics(results, { coverage, totals, exp, posture, progress: remediationProgress(results, ctx) }))
+    postureMetrics(results, { coverage, totals, exp, posture, progress: remediationProgress(results, ctx) }), hook.complete)
 
   const needsDenominator = !denom.devices || !denom.users
   const weakest = surfaces.find((s) => s.state === 'gap') || surfaces.find((s) => s.state === 'pilot')

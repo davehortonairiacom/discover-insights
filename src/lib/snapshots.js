@@ -44,17 +44,40 @@ const dayOf = (iso) => String(iso).slice(0, 10)
 // A reading is worth keeping only if at least the headline score resolved.
 export const isRecordable = (metrics) => metrics?.score != null
 
-// Append a reading. `force` is the manual "record now" path, which is allowed
-// to add a second point on the same day; the automatic path records at most
-// one per day so a page left open doesn't flood the series.
+// Append a reading.
+//
+// `force` is the manual "record now" path and always appends. The automatic path
+// keeps at most one reading per day, but REPLACES an earlier automatic one rather
+// than skipping — because feeds arrive incrementally, the first automatically
+// recordable moment is usually a partial run, and skipping meant the day's stored
+// reading was the partial one for good. Manual readings are never replaced.
 export function recordSnapshot(mode, metrics, { force = false } = {}) {
   if (!isRecordable(metrics)) return false
   const bucket = mode === 'demo' ? 'demo' : 'live'
   const store = read()
   const list = store[bucket] || []
   const at = new Date().toISOString()
-  if (!force && list.some((s) => dayOf(s.at) === dayOf(at))) return false
-  store[bucket] = [...list, { at, ...metrics }].slice(-LIMIT)
+  const entry = { at, auto: !force, ...metrics }
+
+  if (force) {
+    store[bucket] = [...list, entry].slice(-LIMIT)
+    write(store)
+    return true
+  }
+
+  const today = dayOf(at)
+  // `=== true`, not `!== false`: a reading written before this field existed has
+  // no `auto` key, and it may have been a manual one. Superseding is destructive,
+  // so only do it to a reading we positively know was automatic.
+  const idx = list.findIndex((s) => dayOf(s.at) === today && s.auto === true)
+  if (idx >= 0) {
+    // Same day, already have an automatic reading — supersede it.
+    const next = [...list]
+    next[idx] = entry
+    store[bucket] = next
+  } else {
+    store[bucket] = [...list, entry].slice(-LIMIT)
+  }
   write(store)
   return true
 }
@@ -77,8 +100,12 @@ export function useSnapshots(mode) {
 // Record the current reading once per day, from whichever screen the user is
 // on. Idempotent, so three screens sharing the same metrics do not each add a
 // point. Demo readings go to the demo namespace.
-export function useRecordSnapshot(mode, metrics) {
-  const sig = isRecordable(metrics) ? JSON.stringify(metrics) : null
+// `complete` must be true before anything is recorded. Feeds arrive one at a
+// time, so a score becomes computable partway through a run — recording then
+// stores a reading built from half the estate, and every comparison afterwards is
+// partial-against-partial.
+export function useRecordSnapshot(mode, metrics, complete) {
+  const sig = complete && isRecordable(metrics) ? JSON.stringify(metrics) : null
   useEffect(() => {
     if (sig) recordSnapshot(mode, JSON.parse(sig))
   }, [mode, sig])
@@ -130,8 +157,8 @@ const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 
 // movement. A previous *day* is preferred; failing that, an earlier reading the
 // user recorded manually is used but labelled as such, so an intra-day
 // comparison is never presented as day-over-day.
-export function usePostureHistory(mode, metrics) {
-  useRecordSnapshot(mode, metrics)
+export function usePostureHistory(mode, metrics, complete = false) {
+  useRecordSnapshot(mode, metrics, complete)
   const snaps = useSnapshots(mode)
   const dayBaseline = baselineOf(snaps)
   const baseline = dayBaseline || previousOf(snaps)

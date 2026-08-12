@@ -4,7 +4,7 @@ import BetaShell from '../../components/BetaShell'
 import Kpi from '../../components/Kpi'
 import McpSheet, { callsForTool, callFailed } from '../../components/McpSheet'
 import { Panel, GapNote, Bar } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf, popOf, daysSince } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, popOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 
 const nf = new Intl.NumberFormat()
 const FEEDS = ['mcp-tools', 'mcp-request-log', 'gateway-monitoring', 'cost-tools', 'constraint-rules', 'agent-constraint-enforcement']
@@ -62,21 +62,21 @@ export default function PlatformMcpBeta() {
   const maxToolExec = toolCost[0]?.totalExecutions || 1
 
   return (
-    <BetaShell betaId="platform-mcp" hook={hook}
+    <BetaShell betaId="platform-mcp" provenanceId="platform-mcp" hook={hook}
       title="Platform · MCP & Gateway"
       subtitle="The tool surface behind the agents — MCP services and their routing, call health, gateway traffic, and the guardrails on tool use.">
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Kpi label="MCP tools registered" value={results['mcp-tools'] ? nf.format(tools.length) : '—'} sub="from the tool registry (/v1/Tools)" />
+        <Kpi label="MCP tools registered" value={feedAnswered(results['mcp-tools']) ? nf.format(tools.length) : '—'} sub="from the tool registry (/v1/Tools)" />
         <Kpi label="Gateway-routed" value={routedShare != null ? `${routedShare}%` : '—'}
           tone={routedShare != null ? (routedShare === 100 ? 'ok' : 'warn') : undefined}
           sub={unrouted.length ? `${unrouted.length} tool${unrouted.length === 1 ? '' : 's'} connect directly` : 'every tool passes access control'} />
-        <Kpi label="MCP calls" value={results['mcp-request-log'] ? nf.format(calls.length) : '—'}
+        <Kpi label="MCP calls" value={feedAnswered(results['mcp-request-log']) ? nf.format(calls.length) : '—'}
           sub={callsTotal != null && callsTotal > calls.length ? `window · server reports ${nf.format(callsTotal)} in 7d` : '7-day window'} />
-        <Kpi label="Failed calls" value={results['mcp-request-log'] ? nf.format(failedCalls.length) : '—'}
+        <Kpi label="Failed calls" value={feedAnswered(results['mcp-request-log']) ? nf.format(failedCalls.length) : '—'}
           tone={failedCalls.length ? 'bad' : 'ok'}
           sub={calls.length ? `${Math.round((failedCalls.length / calls.length) * 100)}% of the window` : 'no calls loaded'} />
-        <Kpi label="Constraint rules" value={results['constraint-rules'] ? nf.format(rules.length) : '—'}
+        <Kpi label="Constraint rules" value={feedAnswered(results['constraint-rules']) ? nf.format(rules.length) : '—'}
           sub={enforcement.length ? `${nf.format(enforcementBlocked.length)} blocked of ${nf.format(enforcement.length)} recent decisions` : 'no recent decisions loaded'} />
       </div>
 

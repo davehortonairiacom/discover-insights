@@ -185,7 +185,7 @@ export default function UserRiskBeta() {
   const topProfiles = [...profiles].sort((a, b) => b.events - a.events).slice(0, 10)
 
   return (
-    <BetaShell betaId="user-risk" hook={hook}
+    <BetaShell betaId="user-risk" provenanceId="user-risk" hook={hook}
       title="Security · User Risk"
       subtitle="The estate cut by identity — who concentrates risk, who is broad versus deep, and which deactivated accounts are still moving.">
 

@@ -47,6 +47,30 @@ export function allViolationRows(results, rowsOf) {
   return out
 }
 
+// Which category is this violation? Because the three ids are one endpoint, the
+// answer has to come from the row itself — labelling by "which id returned it"
+// lists every finding three times under three different names on a live tenant.
+// `null` means the row states no type, which is reported as such rather than
+// guessed at.
+export const kindOf = (row) => {
+  const t = String(row?.violationType ?? row?.type ?? row?.kind ?? '').toLowerCase()
+  if (/dlp|data.?loss|sensitive/.test(t)) return 'DLP'
+  if (/secur|inject|jailbreak/.test(t)) return 'Security'
+  if (/responsible|\brai\b|toxic|bias/.test(t)) return 'Responsible AI'
+  return null
+}
+
+// Where a finding of each kind can be inspected. Same endpoint behind all three,
+// but the feed pages carry the category's own framing.
+export const FEED_FOR_KIND = {
+  DLP: 'dlp-violations',
+  Security: 'security-violations',
+  'Responsible AI': 'responsible-ai-violations',
+}
+
+// The default the UI shows when a row states no severity of its own.
+export const DEFAULT_SEV_FOR_KIND = { DLP: 'High', Security: 'High', 'Responsible AI': 'Medium' }
+
 export const severityOf = (row) => {
   for (const k of ['severity', 'severityLevel', 'riskLevel', 'risk']) if (row[k] != null && row[k] !== '') return String(row[k])
   return null

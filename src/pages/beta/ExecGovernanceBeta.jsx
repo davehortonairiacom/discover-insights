@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Kpi from '../../components/Kpi'
 import BetaShell from '../../components/BetaShell'
 import { Panel, GapNote, Bar } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf, popOf, isSample, daysSince } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, popOf, isSample, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 
 const nf = new Intl.NumberFormat()
 const FEEDS = ['users', 'cost-agents', 'inventory-external-agents', 'constraint-rules', 'security-violations', 'dlp-violations', 'responsible-ai-violations', 'agent-constraint-enforcement']
@@ -45,23 +45,23 @@ export default function ExecGovernanceBeta() {
   ]
 
   return (
-    <BetaShell betaId="exec-governance" hook={hook}
+    <BetaShell betaId="exec-governance" provenanceId="exec-governance" hook={hook}
       title="Executive · Governance & Risk"
       subtitle="Identity hygiene, agents behaving badly, and the policy set against the violations it catches.">
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Kpi label="Former accounts" value={results['users'] ? nf.format(former.length) : '—'}
+        <Kpi label="Former accounts" value={feedAnswered(results['users']) ? nf.format(former.length) : '—'}
           sub={`deactivated, still in the directory${floorNote}`}
           tone={former.length ? 'warn' : 'ok'}
           hint="isActive === false in /v1/Users. Airia sees its own directory — offboarding gaps in downstream SaaS are not visible to it." />
-        <Kpi label="Inactive admins" value={results['users'] ? nf.format(inactiveAdmins.length) : '—'}
+        <Kpi label="Inactive admins" value={feedAnswered(results['users']) ? nf.format(inactiveAdmins.length) : '—'}
           sub={`of ${admins.length} admins, no login in ${STALE_DAYS}d${floorNote}`}
           tone={inactiveAdmins.length ? 'bad' : 'ok'}
           hint={`Role contains "admin" and lastLogin is empty or older than ${STALE_DAYS} days`} />
-        <Kpi label="Never logged in" value={results['users'] ? nf.format(neverLoggedIn.length) : '—'}
+        <Kpi label="Never logged in" value={feedAnswered(results['users']) ? nf.format(neverLoggedIn.length) : '—'}
           sub={`accounts with no login on record${floorNote}`}
           tone={neverLoggedIn.length ? 'warn' : 'ok'} />
-        <Kpi label="High-risk agents" value={results['cost-agents'] ? nf.format(failingAgents.length) : '—'}
+        <Kpi label="High-risk agents" value={feedAnswered(results['cost-agents']) ? nf.format(failingAgents.length) : '—'}
           sub="executing at a 0% success rate, 30d"
           tone={failingAgents.length ? 'bad' : 'ok'}
           hint="totalExecutions > 0 with successRate 0 in the Cost by Agent rollup — running and never succeeding" />
@@ -72,7 +72,7 @@ export default function ExecGovernanceBeta() {
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <Panel title="Inactive admins" sub="Elevated privilege with no recent activity — review or revoke.">
-          {!results['users'] ? <div className="py-8 text-center text-sm text-slate-400">No user data.</div>
+          {!feedAnswered(results['users']) ? <div className="py-8 text-center text-sm text-slate-400">No user data.</div>
             : inactiveAdmins.length === 0 ? <div className="py-8 text-center text-sm text-emerald-600">Every admin logged in within {STALE_DAYS} days.</div> : (
               <div className="mt-3 space-y-2">
                 {inactiveAdmins.slice(0, 8).map((u) => {
@@ -95,7 +95,7 @@ export default function ExecGovernanceBeta() {
         </Panel>
 
         <Panel title="High-risk agents" sub="Running and never succeeding over the 30-day window.">
-          {!results['cost-agents'] ? <div className="py-8 text-center text-sm text-slate-400">No agent metrics.</div>
+          {!feedAnswered(results['cost-agents']) ? <div className="py-8 text-center text-sm text-slate-400">No agent metrics.</div>
             : failingAgents.length === 0 ? <div className="py-8 text-center text-sm text-emerald-600">No agent is failing every execution.</div> : (
               <div className="mt-3 space-y-2.5">
                 {failingAgents.slice(0, 8).map((a) => (
@@ -119,7 +119,7 @@ export default function ExecGovernanceBeta() {
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded-lg bg-slate-50 px-3 py-2.5">
             <div className="text-xs text-slate-500">Active constraint rules</div>
-            <div className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">{results['constraint-rules']?.status === 'ok' ? nf.format(rules.length) : '—'}</div>
+            <div className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">{feedAnswered(results['constraint-rules']) ? nf.format(rules.length) : '—'}</div>
             <div className="text-[11px] text-slate-400">/v1/Constraint, includeGlobal</div>
           </div>
           {violationFeeds.map(([id, label]) => {

@@ -204,7 +204,7 @@ export default function RemediationBeta() {
   const chipBtn = (active) => `rounded-md px-2.5 py-1 text-xs font-semibold ring-1 transition-colors ${active ? 'bg-indigo-600 text-white ring-indigo-600' : 'bg-white text-slate-500 ring-slate-200 hover:bg-slate-50'}`
 
   return (
-    <BetaShell betaId="remediation" hook={hook}
+    <BetaShell betaId="remediation" provenanceId="remediation" hook={hook}
       title="Remediation Center"
       subtitle="Every actionable finding the feeds can derive — violations, identity hygiene, token grants, failing agents, unrouted tools, budget breaches — in one queue with a tracked status.">
 
@@ -264,7 +264,7 @@ export default function RemediationBeta() {
         </div>
       )}
 
-      <Panel title="Queue" className="mb-1"
+      <Panel title="Queue table" className="mb-1"
         sub="Click an item for the full record, status controls, and the actions that apply."
         right={remediationCount(state) > 0 && (
           <button onClick={clearRemediation}

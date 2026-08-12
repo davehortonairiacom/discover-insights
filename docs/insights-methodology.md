@@ -1900,7 +1900,7 @@ Ten kinds of actionable finding, each from a named feed.
 
 - Failing-agent and budget items carry NO timestamp by construction, so they are counted as undated and never plotted — the panel states how many.
 
-#### Queue
+#### Queue table
 
 **Reads**
 

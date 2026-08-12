@@ -4,9 +4,9 @@ import AppIcon, { normApp as norm, domainsFromEvents, appDomain } from '../../co
 import LineageGraph from '../../components/LineageGraph'
 import Kpi from '../../components/Kpi'
 import { Panel, GapNote, Bar } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf, daysSince } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { useAppActions, setAction, actionFor, clearActions, overrideCount } from '../../lib/appActions'
-import { rowMentions, whenOf, severityOf, summaryOf, sevChip } from '../../lib/findings'
+import { rowMentions, whenOf, severityOf, summaryOf, sevChip, allViolationRows, kindOf, DEFAULT_SEV_FOR_KIND } from '../../lib/findings'
 import { airiaFetch, pick } from '../../lib/airia'
 
 const nf = new Intl.NumberFormat()
@@ -95,12 +95,15 @@ export default function UserDetailBeta() {
   }
 
   // ---- Findings mentioning this user + their blocked events. ----
-  const matched = (id) => (results[id]?.status === 'ok' ? rowsOf(results[id]).filter((r) => rowMentions(r, email, null)) : [])
-  const findings = [
-    ...matched('dlp-violations').map((r) => ({ kind: 'DLP', severity: severityOf(r) || 'High', when: whenOf(r), summary: summaryOf(r) })),
-    ...matched('security-violations').map((r) => ({ kind: 'Security', severity: severityOf(r) || 'High', when: whenOf(r), summary: summaryOf(r) })),
-    ...matched('responsible-ai-violations').map((r) => ({ kind: 'Responsible AI', severity: severityOf(r) || 'Medium', when: whenOf(r), summary: summaryOf(r) })),
-  ].sort((a, b) => new Date(b.when || 0) - new Date(a.when || 0))
+  // Deduped, and each row labelled from its own type — the three ids are one
+  // endpoint, so labelling by id triple-lists every finding on a live tenant.
+  const findings = allViolationRows(results, rowsOf)
+    .filter((r) => rowMentions(r, email, null))
+    .map((r) => {
+      const kind = kindOf(r) || 'Policy'
+      return { kind, severity: severityOf(r) || DEFAULT_SEV_FOR_KIND[kind] || 'High', when: whenOf(r), summary: summaryOf(r) }
+    })
+    .sort((a, b) => new Date(b.when || 0) - new Date(a.when || 0))
 
   const totalBlocked = appsUsed.reduce((n, a) => n + a.blocked, 0)
   const cost = rowsOf(results['cost-users']).find((c) => c.userId === person?.id)
@@ -126,7 +129,7 @@ export default function UserDetailBeta() {
           {person && /admin/i.test(JSON.stringify(person.roles ?? '')) && <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ring-1 ${staleAdmin ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-slate-50 text-slate-600 ring-slate-200'}`} title={staleAdmin ? 'Admin with no login in 30 days — the inactive-admin pattern' : 'Admin role'}>{staleAdmin ? 'Inactive admin' : 'Admin'}</span>}
           {person?.isIdpProvisioned && <span className="rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-sky-200" title="Provisioned by the identity provider — the IdP discovery method">From IdP</span>}
           {person?.lastLogin && <span className="rounded bg-slate-50 px-2 py-0.5 text-[11px] text-slate-500 ring-1 ring-slate-200">last login {ago(person.lastLogin)}</span>}
-          {!person && results['users'] && <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 ring-1 ring-amber-200">not in the loaded directory page</span>}
+          {!person && feedAnswered(results['users']) && <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 ring-1 ring-amber-200">not in the loaded directory page</span>}
           {userOverrides > 0 && <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">{userOverrides} override{userOverrides === 1 ? '' : 's'}</span>}
         </div>
       </div>
@@ -217,7 +220,7 @@ export default function UserDetailBeta() {
         )}
         {!serverFiltered && (
           <GapNote>
-            Frequency and recency here come from the loaded event window{results['browser-events'] ? '' : 's'}. With a live connection this page asks the server for the user's own events (/v1/ShadowAiEvents?UserIds=…), so the rate is computed over their real history rather than one shared page.
+            Frequency and recency here come from the loaded event window{feedAnswered(results['browser-events']) ? '' : 's'}. With a live connection this page asks the server for the user's own events (/v1/ShadowAiEvents?UserIds=…), so the rate is computed over their real history rather than one shared page.
           </GapNote>
         )}
       </Panel>

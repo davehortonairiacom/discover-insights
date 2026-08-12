@@ -5,10 +5,10 @@ import AppIcon, { normApp as norm, domainsFromEvents, appDomain } from '../../co
 import Radar from '../../components/Radar'
 import McpSheet, { callsForTool, callFailed } from '../../components/McpSheet'
 import { Panel, GapNote } from '../../components/DashShell'
-import { useDashboardFeeds, rowsOf, daysSince } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { useAppActions, setAction, actionFor, clearActions, overrideCount } from '../../lib/appActions'
-import { rowMentions, whenOf, severityOf, summaryOf, sevChip } from '../../lib/findings'
-import { appRisk } from '../../lib/appRisk'
+import { rowMentions, whenOf, severityOf, summaryOf, sevChip, allViolationRows, kindOf, FEED_FOR_KIND, DEFAULT_SEV_FOR_KIND } from '../../lib/findings'
+import { appRisk, violationBuckets } from '../../lib/appRisk'
 import { useSanctions, sanctionFor } from '../../lib/sanctions'
 import { airiaFetch } from '../../lib/airia'
 
@@ -83,19 +83,27 @@ export default function AppDetailBeta() {
   // ---- General score: start at 100, subtract printed deductions. The rule
   // lives in lib/appRisk so the discovery inventory buckets apps by the same
   // number this page explains. ----
+  // The three violation ids are one endpoint, so `dlp` and `sec` hold the same
+  // rows. Deduplicate before scoring or a single finding is deducted twice.
+  const matchedViolations = (dlp || sec || rai)
+    ? allViolationRows(results, rowsOf).filter((r) => rowMentions(r, app, domain))
+    : null
   const { score, deductions, flagged } = appRisk({
     events: appEvents.length,
     blocked: blockedEvents.length,
-    dlpCount: dlp ? dlp.length : null,
-    secCount: sec ? sec.length : null,
+    ...violationBuckets(matchedViolations),
     grants: oauthGrants.length,
     securityScore: ep?.securityScore,
   })
   const scoreTone = score >= 80 ? 'text-emerald-600' : score >= 60 ? 'text-amber-600' : 'text-red-600'
 
   // ---- Radar values: normalise each observable axis against the max count. ----
+  // Counted off the deduped set and classified per row, for the same reason the
+  // score is — three axes fed by three ids that return the same rows would draw
+  // an identical value on each and call it three separate observations.
+  const byKind = (k) => (matchedViolations || []).filter((r) => kindOf(r) === k).length
   const counts = {
-    security: sec?.length || 0, dlp: dlp?.length || 0, rai: rai?.length || 0,
+    security: byKind('Security'), dlp: byKind('DLP'), rai: byKind('Responsible AI'),
     oauth: oauthGrants.length,
     volume: topApps.length ? (appRow?.eventCount || 0) / Math.max(...topApps.map((a) => a.eventCount || 0), 1) : 0,
   }
@@ -154,10 +162,20 @@ export default function AppDetailBeta() {
   const callsFor = (t) => callsForTool(mcpCalls, t)
 
   // ---- Findings: violations matched to the app + its blocked browser events. ----
+  // One row, one entry: built from the deduped set and labelled from each row's
+  // own type, so a live tenant returning the same rows for all three ids does
+  // not list every finding three times under three different names.
   const findings = [
-    ...(dlp || []).map((r) => ({ kind: 'DLP', severity: severityOf(r) || 'High', when: whenOf(r), summary: summaryOf(r), href: '/feeds/dlp-violations' })),
-    ...(sec || []).map((r) => ({ kind: 'Security', severity: severityOf(r) || 'High', when: whenOf(r), summary: summaryOf(r), href: '/feeds/security-violations' })),
-    ...(rai || []).map((r) => ({ kind: 'Responsible AI', severity: severityOf(r) || 'Medium', when: whenOf(r), summary: summaryOf(r), href: '/feeds/responsible-ai-violations' })),
+    ...(matchedViolations || []).map((r) => {
+      const kind = kindOf(r) || 'Policy'
+      return {
+        kind,
+        severity: severityOf(r) || DEFAULT_SEV_FOR_KIND[kind] || 'High',
+        when: whenOf(r),
+        summary: summaryOf(r),
+        href: `/feeds/${FEED_FOR_KIND[kind] || 'dlp-violations'}`,
+      }
+    }),
     ...blockedEvents.map((e) => ({ kind: 'Browser', severity: 'Medium', when: e.timestamp, summary: `${e.actionTaken}: ${e.httpMethod || ''} ${e.domain || ''} (${e.userEmail || 'unknown user'})`.trim(), href: '/feeds/browser-events' })),
   ]
     .filter((f) => !search || JSON.stringify(f).toLowerCase().includes(search.toLowerCase()))
@@ -175,7 +193,7 @@ export default function AppDetailBeta() {
           {domain && <span className="mr-3">{domain}</span>}
           {appRow && <span className="mr-3">{nf.format(appRow.uniqueUserCount || 0)} users · {nf.format(appRow.eventCount || 0)} events</span>}
           {lastSeen && <span>last seen {daysSince(lastSeen) === 0 ? 'today' : `${daysSince(lastSeen)}d ago`}</span>}
-          {!appRow && results['shadow-ai-top-apps'] && <span className="text-amber-600">not in the top-apps window</span>}
+          {!appRow && feedAnswered(results['shadow-ai-top-apps']) && <span className="text-amber-600">not in the top-apps window</span>}
         </div>
         {sanction && (
           <Link to="/insights/shadow-governed" title="From the local sanction register — set on Shadow vs Governed"
@@ -329,7 +347,7 @@ export default function AppDetailBeta() {
           )}>
           {mcpShown.length === 0 ? (
             <div className="py-6 text-center text-sm text-slate-400">
-              {results['mcp-tools']?.status === 'ok' ? 'No MCP service matches this app.' : 'No MCP tool data.'}
+              {feedAnswered(results['mcp-tools']) ? 'No MCP service matches this app.' : 'No MCP tool data.'}
             </div>
           ) : (
             <div className="mt-3 space-y-1">
@@ -366,6 +384,8 @@ export default function AppDetailBeta() {
               <Link to="/insights/remediation" className="shrink-0 text-xs font-semibold text-indigo-600 hover:underline">Remediation →</Link>
             </div>
           }>
+          {/* `answered` cannot express "failed" as distinct from "never asked",
+              so this one reads the raw status on purpose. */}
           {dlp === null && results['dlp-violations']?.status === 'error' && (
             <div className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
               The DLP feed (/v1/Feed/policy-violations) did not load — its endpoint is documented but unconfirmed, so DLP findings are unavailable rather than zero.

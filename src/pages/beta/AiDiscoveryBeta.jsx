@@ -6,8 +6,8 @@ import { GapNote, Panel } from '../../components/DashShell'
 import { Sparkline, MiniBars, Ring, RingLegend, VBars, HBars } from '../../components/charts'
 import { useDashboardFeeds, rowsOf, popOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { useAppActions, clearActions, overrideCount } from '../../lib/appActions'
-import { rowMentions } from '../../lib/findings'
-import { appRisk, RISK_BANDS } from '../../lib/appRisk'
+import { rowMentions, allViolationRows, VIOLATION_FEED_IDS } from '../../lib/findings'
+import { appRisk, violationBuckets, RISK_BANDS } from '../../lib/appRisk'
 
 const nf = new Intl.NumberFormat()
 const FEEDS = [
@@ -73,13 +73,15 @@ function dailySeries(stamps) {
   }
   const days = [...byDay.keys()].sort()
   if (!days.length) return { days: [], counts: [] }
+  // Walk backwards from the newest day, so a window longer than the cap keeps the
+  // RECENT end. Walking forwards kept the oldest 90 days, and callers that take
+  // the last 14 entries as "the last 14 days" then plotted months-old data.
   const out = []
-  const cursor = new Date(`${days[0]}T00:00:00Z`)
-  const end = new Date(`${days[days.length - 1]}T00:00:00Z`)
-  while (cursor <= end && out.length < 90) {
-    const k = cursor.toISOString().slice(0, 10)
-    out.push(k)
-    cursor.setUTCDate(cursor.getUTCDate() + 1)
+  const cursor = new Date(`${days[days.length - 1]}T00:00:00Z`)
+  const first = new Date(`${days[0]}T00:00:00Z`)
+  while (cursor >= first && out.length < 90) {
+    out.unshift(cursor.toISOString().slice(0, 10))
+    cursor.setUTCDate(cursor.getUTCDate() - 1)
   }
   return { days: out, counts: out.map((d) => byDay.get(d) || 0) }
 }
@@ -121,8 +123,12 @@ export default function AiDiscoveryBeta() {
       if (!r.first || e.timestamp < r.first) r.first = e.timestamp
       perApp.set(e.sourceApplication, r)
     }
-    const violations = (id, app, domain) =>
-      (results[id]?.status === 'ok' ? rowsOf(results[id]).filter((r) => rowMentions(r, app, domain)).length : null)
+    // One deduped set per app across all three violation ids — they are one
+    // endpoint, so counting each id separately deducted for the same row twice.
+    const anyViolationFeed = VIOLATION_FEED_IDS.some((id) => feedAnswered(results[id]))
+    const violationsFor = (app, domain) => (anyViolationFeed
+      ? allViolationRows(results, rowsOf).filter((r) => rowMentions(r, app, domain))
+      : null)
 
     return topApps.map((a) => {
       const app = a.sourceApplication
@@ -133,8 +139,7 @@ export default function AiDiscoveryBeta() {
       const risk = appRisk({
         events: seen.events,
         blocked: seen.blocked,
-        dlpCount: violations('dlp-violations', app, domain),
-        secCount: violations('security-violations', app, domain),
+        ...violationBuckets(violationsFor(app, domain)),
         grants: grantCount,
         securityScore: ep?.securityScore,
       })
@@ -209,13 +214,22 @@ export default function AiDiscoveryBeta() {
   // so it is a real comparison and not a stored baseline.
   const eventSplit = useMemo(() => {
     const c = eventSeries.counts
-    if (c.length < 4) return null
+    // Both halves must be the same length or the ratio is meaningless. A 10-day
+    // window used to compare 7 days against 3 and report the difference as growth.
+    if (c.length < 14) return { reason: `needs 14 days in the window to compare — ${c.length} so far` }
     const last7 = c.slice(-7).reduce((n, v) => n + v, 0)
-    const prior = c.slice(-14, -7)
-    if (!prior.length) return null
-    const prior7 = prior.reduce((n, v) => n + v, 0)
-    if (!prior7) return null
-    return { pct: ((last7 - prior7) / prior7) * 100, days: prior.length }
+    const prior7 = c.slice(-14, -7).reduce((n, v) => n + v, 0)
+    // A zero prior half has no ratio to state, which is a different fact from
+    // too short a window — and where the recent half is busy it is the more
+    // interesting one, so say which it is rather than blaming the window.
+    if (!prior7) {
+      return {
+        reason: last7
+          ? `first activity in this window — ${nf.format(last7)} events in 7d, none before`
+          : 'no events in either 7d half',
+      }
+    }
+    return { pct: ((last7 - prior7) / prior7) * 100, days: 7 }
   }, [eventSeries])
 
   // ---- Chart aggregates. ----
@@ -292,7 +306,7 @@ export default function AiDiscoveryBeta() {
   const topAppsAnswered = feedAnswered(results['shadow-ai-top-apps'])
 
   return (
-    <BetaShell betaId="ai-discovery" hook={hook}
+    <BetaShell betaId="ai-discovery" provenanceId="ai-discovery" hook={hook}
       title="AI App Discovery"
       subtitle="Real-time visibility into AI applications across browser, endpoint and OAuth surfaces — every distribution below is a filter on the inventory.">
 
@@ -319,10 +333,10 @@ export default function AiDiscoveryBeta() {
         <Panel title="Browser events">
           <div className="mt-1">
             <div className="text-3xl font-semibold tabular-nums text-slate-900">{feedAnswered(results['browser-events']) ? nf.format(popOf(results['browser-events'])) : '—'}</div>
-            <div className={`text-[11px] ${!eventSplit ? 'text-slate-400' : eventSplit.pct > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-              {eventSplit
+            <div className={`text-[11px] ${eventSplit.pct == null ? 'text-slate-400' : eventSplit.pct > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+              {eventSplit.pct != null
                 ? `${eventSplit.pct > 0 ? '↑' : '↓'} ${Math.abs(eventSplit.pct).toFixed(1)}% vs. prior ${eventSplit.days}d in window`
-                : 'window too short to compare'}
+                : eventSplit.reason}
             </div>
           </div>
           <div className="mt-2"><MiniBars values={eventSeries.counts.slice(-14)} labels={eventSeries.days.slice(-14)} color="#6366f1" /></div>

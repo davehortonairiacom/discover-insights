@@ -49,7 +49,8 @@ export default function Trends() {
 
   const mode = demo ? 'demo' : 'live'
   const metrics = postureMetrics(results, { coverage, totals, exp, posture, progress })
-  const history = usePostureHistory(mode, metrics)
+  const history = usePostureHistory(mode,
+ metrics, hook.complete)
   const { snaps, latest, baseline, dayOverDay, sinceLabel } = history
 
   const points = scorePoints(snaps)

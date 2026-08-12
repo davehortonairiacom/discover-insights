@@ -214,21 +214,52 @@ const useResults = () => useContext(DashboardContext).results
 // before matching.
 const normTitle = (s) => String(s || '').split('·')[0].replace(/\s+/g, ' ').trim().toLowerCase()
 
-function useTitleProvenance(title) {
+// A KPI and a panel on the same screen often carry the same words — "Inactive
+// admins" as a count and again as the list beneath it — while the model
+// distinguishes them ("Inactive admins" vs "Inactive admins — list"). Title
+// alone cannot tell them apart, so the caller says which role it is and the
+// lookup prefers a component whose key matches that role. Without this the panel
+// binds to the KPI's entry and the panel's own entry is unreachable.
+const roleOf = (key) => (/^kpi-/.test(key) ? 'kpi' : /^panel-/.test(key) ? 'panel' : null)
+const baseName = (s) => normTitle(s).replace(/\s+[—–-]\s+(list|table|detail)$/, '').trim()
+
+function useTitleProvenance(title, role = null) {
   const { dashboardId } = useContext(DashboardContext)
   if (!dashboardId || !title) return null
   const doc = provenanceFor(dashboardId)
   if (!doc) return null
   const want = normTitle(title)
   if (!want) return null
-  return doc.components.find((c) => normTitle(c.name) === want) || null
+
+  // Exact name first. Then, for a caller that named its role: prefer an exact
+  // hit of that role, else the entry that differs only by a "— list"/"— table"
+  // suffix. A wrong-role exact hit is kept only when no role-matching entry
+  // exists at all, so a tip is never lost — just re-pointed when it was wrong.
+  let hits = doc.components.filter((c) => normTitle(c.name) === want)
+  if (role) {
+    const exactForRole = hits.filter((c) => roleOf(c.key) === role)
+    if (exactForRole.length) {
+      hits = exactForRole
+    } else {
+      const suffixed = doc.components.filter((c) => baseName(c.name) === want && roleOf(c.key) === role)
+      if (suffixed.length) hits = suffixed
+    }
+  }
+
+  // Titles are the lookup key, so a duplicate silently binds the wrong
+  // provenance to a panel. Refuse to guess, and say so in the console.
+  if (hits.length > 1) {
+    console.warn(`[provenance] "${title}" matches ${hits.length} components on "${dashboardId}" (${hits.map((h) => h.key).join(', ')}) — names must be unique; not guessing.`)
+    return null
+  }
+  return hits[0] || null
 }
 
 // Drop-in ⓘ for a Panel or Kpi that knows only its own title. Renders nothing
 // when the surrounding dashboard has no provenance for that title, so it is
 // safe to call unconditionally.
-export function TitleTip({ title }) {
-  const entry = useTitleProvenance(title)
+export function TitleTip({ title, role = null }) {
+  const entry = useTitleProvenance(title, role)
   if (!entry) return null
   return <Tip entry={entry} />
 }
@@ -236,8 +267,8 @@ export function TitleTip({ title }) {
 // Lets a card suppress its own legacy hint glyph when the richer provenance tip
 // is going to render — so the two never sit side by side, and a card with no
 // provenance keeps the only tooltip it has.
-export function useHasTitleProvenance(title) {
-  return Boolean(useTitleProvenance(title))
+export function useHasTitleProvenance(title, role = null) {
+  return Boolean(useTitleProvenance(title, role))
 }
 
 // The inline trigger: an ⓘ beside a panel title that opens the provenance for

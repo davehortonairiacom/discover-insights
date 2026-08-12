@@ -193,7 +193,8 @@ export function RingLegend({ slices, total, onSlice, activeKey, showPct = true }
 export function VBars({ items, height = 132, onBar, activeKey = null, className = '' }) {
   const grow = useGrow(items.map((i) => `${i.key}:${i.value}`).join('|'))
   const max = Math.max(...items.map((i) => i.value || 0), 1)
-  const ticks = [0, Math.round(max / 2), max]
+  // Deduped: with max === 1 this was [0, 1, 1], which duplicated a React key.
+  const ticks = [...new Set([0, Math.round(max / 2), max])]
   const dim = activeKey != null
 
   return (
