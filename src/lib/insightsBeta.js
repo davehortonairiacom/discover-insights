@@ -1,4 +1,4 @@
-// Insights Beta — dashboards derived from a competitor's screens (Reco,
+// Insights — dashboards derived from a competitor's screens (Reco,
 // demo.us.reco.ai), rebuilt on the Airia feeds this app already catalogs.
 //
 // Each entry records WHICH Reco screen it mirrors and, widget by widget, which

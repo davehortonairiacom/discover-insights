@@ -232,7 +232,7 @@ export function buildabilityForShell(dashboardId) {
     const worst = all.scored[0]
     return {
       id: 'beta-index',
-      name: 'Insights Beta',
+      name: 'Insights',
       score: all.mean,
       band: all.band,
       aggregate: all,

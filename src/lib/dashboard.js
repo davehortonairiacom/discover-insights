@@ -16,7 +16,8 @@ import { COVERAGE_FEEDS } from './dashboards'
 import { estateOf } from './betaRollup'
 import { tierMeta } from './sanctions'
 import { deriveRemediationItems, remediationFor, TYPE_LABELS } from './remediation'
-import { INSIGHTS } from './insights'
+import { BETA } from './insightsBeta'
+import { provenanceFor } from './provenance'
 
 const nf = new Intl.NumberFormat()
 
@@ -306,28 +307,51 @@ export const RISKS = [
 
 /* ---------------------------- signal joins ---------------------------- */
 
-// "Signal joins generating insights" — the catalog already models each insight
-// as a set of labelled source groups, so the joins are read from it rather than
-// invented. Only insights whose sources actually answered are shown as live.
+// "Signal joins generating insights" — one row per Insights dashboard, showing a
+// cross-feed join it actually depends on.
+//
+// This used to read the old fifteen-report catalog. That catalog and its pages are
+// gone, so the panel now reads the provenance model: each row names two feeds the
+// dashboard genuinely has to reconcile, and how many of its feeds answered. The
+// point of the panel is unchanged — an insight is what you get from combining
+// surfaces — but every row now links somewhere that exists.
 export function signalJoins(results, limit = 3) {
-  return INSIGHTS
-    .filter((i) => (i.signals || []).length >= 2)
-    .map((i) => {
-      const feeds = (i.signals || []).flatMap((s) => s.feeds || [])
-      const answered = feeds.filter((f) => results[f]).length
+  return BETA
+    .map((b) => {
+      const doc = provenanceFor(b.id)
+      const joins = (doc?.components || []).flatMap((c) => c.joins || [])
+      const feeds = b.feeds || []
+      const answeredCount = feeds.filter((f) => answered(results[f])).length
+      // Prefer a join whose two sides are both real `feed.field` references. Some
+      // joins describe a whole-row search, whose sides read as prose ("an
+      // email-shaped string") and make a useless label — for those, fall back to
+      // the two feeds the dashboard leans on most, which is always meaningful.
+      const FIELD_REF = /^[a-z][a-z0-9-]*\.[A-Za-z]/
+      const j = joins.find((x) => FIELD_REF.test(String(x.left)) && FIELD_REF.test(String(x.right)))
+      let pair = j ? [j.left, j.right] : ['—', '—']
+      if (!j) {
+        const leaned = new Map()
+        for (const c of doc?.components || []) {
+          for (const r of c.reads || []) leaned.set(r.feed, (leaned.get(r.feed) || 0) + 1)
+        }
+        const top = [...leaned.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([f]) => f)
+        if (top.length === 2) pair = top
+      }
       return {
-        id: i.id,
-        num: i.num,
-        name: i.name,
-        headline: i.headline,
-        dashboard: i.dashboard || null,
-        pair: (i.signals || []).slice(0, 2).map((s) => s.label),
-        answered,
+        id: b.id,
+        name: b.name,
+        headline: b.headline,
+        dashboard: `/insights/${b.id}`,
+        pair,
+        rule: j?.how || 'feeds this dashboard reconciles',
+        joins: joins.length,
+        answered: answeredCount,
         feeds: feeds.length,
-        live: feeds.length > 0 && answered === feeds.length,
+        live: feeds.length > 0 && answeredCount === feeds.length,
       }
     })
-    .sort((a, b) => (b.answered / (b.feeds || 1)) - (a.answered / (a.feeds || 1)) || a.num.localeCompare(b.num))
+    .filter((r) => r.joins > 0)
+    .sort((a, b) => (b.answered / (b.feeds || 1)) - (a.answered / (a.feeds || 1)) || b.joins - a.joins)
     .slice(0, limit)
 }
 

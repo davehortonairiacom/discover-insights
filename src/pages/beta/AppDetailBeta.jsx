@@ -165,7 +165,7 @@ export default function AppDetailBeta() {
 
   return (
     <BetaShell betaId="ai-discovery" hook={hook}
-      backTo="/beta/ai-discovery" backLabel="AI App Discovery"
+      backTo="/insights/ai-discovery" backLabel="AI App Discovery"
       title={app || 'Application'}
       subtitle={`Detailed insights for ${app} — posture score, OWASP LLM coverage, MCP services, and findings across the violation feeds.`}>
 
@@ -178,7 +178,7 @@ export default function AppDetailBeta() {
           {!appRow && results['shadow-ai-top-apps'] && <span className="text-amber-600">not in the top-apps window</span>}
         </div>
         {sanction && (
-          <Link to="/beta/shadow-governed" title="From the local sanction register — set on Shadow vs Governed"
+          <Link to="/insights/shadow-governed" title="From the local sanction register — set on Shadow vs Governed"
             className={`rounded px-2 py-0.5 text-[11px] font-semibold ring-1 ${sanction.state === 'sanctioned' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : sanction.state === 'blocked' ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-sky-50 text-sky-700 ring-sky-200'}`}>
             {sanction.state === 'sanctioned' ? 'Sanctioned' : sanction.state === 'blocked' ? 'Blocked' : `Diverted → ${sanction.divertTo}`}
           </Link>
@@ -363,7 +363,7 @@ export default function AppDetailBeta() {
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search findings…"
                 className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none" />
               <Link to="/feeds/dlp-violations" className="shrink-0 text-xs font-semibold text-indigo-600 hover:underline">DLP logs →</Link>
-              <Link to="/beta/remediation" className="shrink-0 text-xs font-semibold text-indigo-600 hover:underline">Remediation →</Link>
+              <Link to="/insights/remediation" className="shrink-0 text-xs font-semibold text-indigo-600 hover:underline">Remediation →</Link>
             </div>
           }>
           {dlp === null && results['dlp-violations']?.status === 'error' && (

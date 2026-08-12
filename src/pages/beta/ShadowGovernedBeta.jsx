@@ -188,7 +188,7 @@ export default function ShadowGovernedBeta() {
                 {estate.map((a) => {
                   const t = tierMeta(a.tier)
                   return (
-                    <tr key={a.name} onClick={() => navigate(`/beta/ai-discovery/${encodeURIComponent(a.name)}`)}
+                    <tr key={a.name} onClick={() => navigate(`/insights/ai-discovery/${encodeURIComponent(a.name)}`)}
                       className="cursor-pointer border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50">
                       <td className="py-2 pr-3">
                         <div className="flex items-center gap-2.5">
@@ -248,7 +248,7 @@ export default function ShadowGovernedBeta() {
           </div>
         )}
         <GapNote>
-          No feed carries a sanction state, so the register is local and labelled. Enforcement is inferred from the loaded event window (the ≥50% rule is printed in the tier legend); Block and Divert mirror the browser policy's block list and redirectMappings, which have no captured endpoint yet. Ungoverned apps here are auto-queued in <Link to="/beta/remediation" className="font-semibold underline underline-offset-2">Remediation</Link> — registering them clears the item.
+          No feed carries a sanction state, so the register is local and labelled. Enforcement is inferred from the loaded event window (the ≥50% rule is printed in the tier legend); Block and Divert mirror the browser policy's block list and redirectMappings, which have no captured endpoint yet. Ungoverned apps here are auto-queued in <Link to="/insights/remediation" className="font-semibold underline underline-offset-2">Remediation</Link> — registering them clears the item.
         </GapNote>
       </Panel>
 

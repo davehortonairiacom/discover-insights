@@ -119,7 +119,7 @@ export default function BuildabilityBadge({ dashboardId }) {
               <div className="mb-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">Hardest first</div>
               <div className="flex flex-col gap-1">
                 {aggregate.scored.map((d) => (
-                  <Link key={d.id} to={`/beta/${d.id}`} onClick={() => setOpen(false)}
+                  <Link key={d.id} to={`/insights/${d.id}`} onClick={() => setOpen(false)}
                     className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-slate-50">
                     <span className="min-w-0 flex-1 truncate text-[11px] text-slate-600">{d.name}</span>
                     <span className="w-24 shrink-0"><Meter score={d.score} color={d.band.color} /></span>

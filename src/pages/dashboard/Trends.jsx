@@ -143,7 +143,7 @@ export default function Trends() {
         )}
 
         <Panel title="Remediation progress" sub="From the locally tracked statuses on the Remediation Center."
-          right={<Link to="/beta/remediation" className="text-xs font-semibold text-indigo-600 hover:underline">Open →</Link>}>
+          right={<Link to="/insights/remediation" className="text-xs font-semibold text-indigo-600 hover:underline">Open →</Link>}>
           {!progress ? (
             <div className="py-8 text-center text-sm text-slate-400">Nothing derivable from the loaded feeds.</div>
           ) : (

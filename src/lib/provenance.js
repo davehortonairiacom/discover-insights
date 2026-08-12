@@ -1,8 +1,8 @@
-// Where every number on the Insights Beta dashboards comes from.
+// Where every number on the Insights dashboards comes from.
 //
 // This is the single source of truth for two consumers:
 //   1. the ⓘ tooltips beside each panel (components/Provenance.jsx)
-//   2. docs/insights-beta-methodology.md (scripts/generate-methodology.mjs)
+//   2. docs/insights-methodology.md (scripts/generate-methodology.mjs)
 //
 // It is deliberately a plain data module with no imports, so the Node generator
 // can read it without a bundler. Keep it that way.
@@ -110,7 +110,7 @@ export const ROLLUP_MIRRORS = {
 /* ------------------------------- the model -------------------------------- */
 
 export const PROVENANCE = {
-  /* ===================== The Insights Beta index ===================== */
+  /* ===================== The Insights index ===================== */
   // Worth stating plainly: most of this page reads no feed at all. The coverage
   // band is what the catalog declares about ITSELF — how much of the
   // competitor's surface this rebuild claims to cover — and is therefore an

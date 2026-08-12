@@ -15,9 +15,11 @@ export default function TopBar({ onToggleSidebar }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const searchRef = useRef(null)
   const demo = useDemoActive()
-  // The demo/real switch only affects the Insights Beta pages, so it only
-  // appears while you are in that section.
-  const onBeta = useLocation().pathname.startsWith('/beta')
+  // The demo/real switch appears wherever demo data actually applies. That is the
+  // Insights dashboards AND the executive dashboard — the latter was missing
+  // before, which meant demo could be left on there with no control to clear it.
+  const path = useLocation().pathname
+  const demoApplies = path.startsWith('/insights') || path.startsWith('/dashboard')
 
   // ⌘K / Ctrl+K focuses the search box (the badge advertises this shortcut).
   useEffect(() => {
@@ -44,9 +46,9 @@ export default function TopBar({ onToggleSidebar }) {
       </form>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        {onBeta && (
+        {demoApplies && (
           <button role="switch" aria-checked={demo} onClick={() => setDemoData(!demo)}
-            title={demo ? 'Showing fabricated sample records — switch back to real feeds' : 'Populate the Insights Beta pages with fabricated sample records'}
+            title={demo ? 'Showing fabricated sample records — switch back to real feeds' : 'Populate the dashboards with fabricated sample records'}
             className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50">
             <span className={`text-xs font-medium ${demo ? 'text-amber-600' : 'text-slate-500'}`}>{demo ? 'Demo data' : 'Real data'}</span>
             <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${demo ? 'bg-amber-500' : 'bg-slate-300'}`}>

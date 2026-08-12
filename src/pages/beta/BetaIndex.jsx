@@ -50,7 +50,7 @@ function RollupWidget({ entry, metric }) {
   const splitTotal = split ? split.reduce((n, p) => n + (p.value || 0), 0) : 0
 
   return (
-    <Link to={`/beta/${entry.id}`}
+    <Link to={`/insights/${entry.id}`}
       className="group flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-indigo-300">
       <div className="flex items-start gap-2">
         <span className="min-w-0 flex-1 text-sm font-semibold text-slate-800 group-hover:text-indigo-700">{entry.name}</span>
@@ -180,8 +180,8 @@ export default function BetaIndex() {
 
   return (
     <BetaShell hook={hook} backTo={null} provenanceId="beta-index"
-      title="Insights Beta"
-      subtitle="Dashboards derived from Reco's AI-governance screens, rebuilt on the Airia feeds in the catalog. The band below is how much of their surface this rebuild covers; every chart on it filters the mapping at the foot of the page.">
+      title="Insights"
+      subtitle="Persona dashboards rebuilt on the Airia feeds in the catalog. The band below is how much of their surface this rebuild covers; every chart on it filters the mapping at the foot of the page.">
 
       {/* ---------------- What the rebuild covers ---------------- */}
       <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -342,7 +342,7 @@ export default function BetaIndex() {
               <h2 className="text-sm font-semibold text-slate-800">{b.name}</h2>
               <p className="mt-0.5 text-xs text-slate-400">{b.source}</p>
             </div>
-            <Link to={`/beta/${b.id}`} className="text-xs font-semibold text-indigo-600 hover:underline">Open dashboard →</Link>
+            <Link to={`/insights/${b.id}`} className="text-xs font-semibold text-indigo-600 hover:underline">Open dashboard →</Link>
           </div>
           <p className="mt-2 text-xs text-slate-500">{b.headline}</p>
           <div className="mt-3 overflow-x-auto">

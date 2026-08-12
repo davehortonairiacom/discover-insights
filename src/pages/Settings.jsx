@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FEEDS } from '../lib/feeds'
+import { readDenominators, writeDenominators } from '../lib/dashboards'
 import { testToken } from '../lib/airia'
 import {
   API_BASE_DEFAULT, AUTH_LABEL, useConnection, writeConnection, clearConnection,
@@ -13,6 +14,8 @@ function secondsLabel(s) {
 }
 
 export default function Settings() {
+  const [denom, setDenom] = useState(readDenominators)
+  const [denomSaved, setDenomSaved] = useState(false)
   const conn = useConnection()
   const connected = isConnected(conn)
 
@@ -212,6 +215,46 @@ export default function Settings() {
           <li><span className="mr-2 inline-block rounded bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700">{documented} documented</span> paths from se-skills; columns derive from the first response.</li>
           <li><span className="mr-2 inline-block rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-700">{FEEDS.length - live - documented} need capture</span> no endpoint known — HAR those pages in Airia.</li>
         </ul>
+      </div>
+
+      {/* ---- Estate size ----
+           Coverage is observed ÷ estate, and no Airia endpoint reports fleet size
+           or licence count. This used to live on the Coverage Confidence
+           dashboard; it belongs in settings because it is configuration, and
+           because three dashboards now read it. */}
+      <div className="mb-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-semibold text-slate-800">Estate size</h2>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Coverage is what we observed divided by what exists. No Airia endpoint reports either of these, so
+          without them the coverage figures read as an em-dash rather than an invented percentage.
+        </p>
+        <form className="mt-3 flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const f = new FormData(e.currentTarget)
+            const next = { devices: Number(f.get('devices')) || null, users: Number(f.get('users')) || null }
+            writeDenominators(next)
+            setDenom(next)
+            setDenomSaved(true)
+          }}>
+          <label className="text-xs text-slate-600">
+            <span className="mb-1 block">Devices in fleet</span>
+            <input name="devices" type="number" min="1" defaultValue={denom.devices ?? ''} placeholder="e.g. 3860"
+              className="w-36 rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+          </label>
+          <label className="text-xs text-slate-600">
+            <span className="mb-1 block">Licensed users</span>
+            <input name="users" type="number" min="1" defaultValue={denom.users ?? ''} placeholder="e.g. 4200"
+              className="w-36 rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+          </label>
+          <button type="submit" className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">
+            Save estate size
+          </button>
+          {denomSaved && <span className="text-xs font-medium text-emerald-700">Saved</span>}
+        </form>
+        <p className="mt-2 text-[11px] text-slate-400">
+          Stored in this browser only. Demo data carries its own estate size, so these values apply to live tenants.
+        </p>
       </div>
 
       {/* ---- Workspace ---- */}

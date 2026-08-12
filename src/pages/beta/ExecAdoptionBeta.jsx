@@ -101,7 +101,7 @@ export default function ExecAdoptionBeta() {
             <div className="mt-3 space-y-2.5">
               {[...apps].sort((a, b) => (b.uniqueUserCount || 0) - (a.uniqueUserCount || 0)).slice(0, 10).map((a) => (
                 <div key={a.sourceApplication} className="flex items-center gap-2.5">
-                  <Link to={`/beta/ai-discovery/${encodeURIComponent(a.sourceApplication)}`} title={`Open detailed insights for ${a.sourceApplication}`}>
+                  <Link to={`/insights/ai-discovery/${encodeURIComponent(a.sourceApplication)}`} title={`Open detailed insights for ${a.sourceApplication}`}>
                     <AppIcon name={a.sourceApplication} domain={appDomain(a.sourceApplication, eventDomains)} className="h-7 w-7" />
                   </Link>
                   <div className="min-w-0 flex-1">

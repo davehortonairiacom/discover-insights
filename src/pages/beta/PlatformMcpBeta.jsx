@@ -132,7 +132,7 @@ export default function PlatformMcpBeta() {
           </div>
         )}
         <GapNote>
-          "Direct" tools bypass the gateway, so their calls are neither logged nor access-controlled — each one is auto-queued in <Link to="/beta/remediation" className="font-semibold underline underline-offset-2">Remediation</Link>. Re-routing has no wired endpoint; it's a change in the tool's registration.
+          "Direct" tools bypass the gateway, so their calls are neither logged nor access-controlled — each one is auto-queued in <Link to="/insights/remediation" className="font-semibold underline underline-offset-2">Remediation</Link>. Re-routing has no wired endpoint; it's a change in the tool's registration.
         </GapNote>
       </Panel>
 

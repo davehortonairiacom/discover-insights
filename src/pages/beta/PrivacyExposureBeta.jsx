@@ -54,19 +54,19 @@ function ViolationSheet({ v, onClose }) {
           {v.user && (
             <div className="flex justify-between gap-4 py-1.5">
               <dt className="text-slate-400">User</dt>
-              <dd><Link to={`/beta/ai-discovery/user/${encodeURIComponent(v.user)}`} className="font-medium text-indigo-600 hover:underline">{v.user}</Link></dd>
+              <dd><Link to={`/insights/ai-discovery/user/${encodeURIComponent(v.user)}`} className="font-medium text-indigo-600 hover:underline">{v.user}</Link></dd>
             </div>
           )}
           {v.app && (
             <div className="flex justify-between gap-4 py-1.5">
               <dt className="text-slate-400">Application</dt>
-              <dd><Link to={`/beta/ai-discovery/${encodeURIComponent(v.app)}`} className="font-medium text-indigo-600 hover:underline">{v.app}</Link></dd>
+              <dd><Link to={`/insights/ai-discovery/${encodeURIComponent(v.app)}`} className="font-medium text-indigo-600 hover:underline">{v.app}</Link></dd>
             </div>
           )}
         </dl>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link to="/beta/remediation" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Track in Remediation →</Link>
+          <Link to="/insights/remediation" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Track in Remediation →</Link>
           <Link to={`/feeds/${v.feedId}`} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Source feed</Link>
         </div>
 
@@ -254,7 +254,7 @@ export default function PrivacyExposureBeta() {
           ) : (
             <div className="mt-3 space-y-1">
               {byApp.slice(0, 8).map((r) => (
-                <Link key={r.app} to={`/beta/ai-discovery/${encodeURIComponent(r.app)}`}
+                <Link key={r.app} to={`/insights/ai-discovery/${encodeURIComponent(r.app)}`}
                   className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-slate-50">
                   <AppIcon name={r.app} domain={appDomain(r.app, eventDomains)} className="h-7 w-7" />
                   <span className="min-w-0 flex-1">
@@ -274,7 +274,7 @@ export default function PrivacyExposureBeta() {
           ) : (
             <div className="mt-3 space-y-1">
               {byUser.slice(0, 8).map((r) => (
-                <Link key={r.email} to={`/beta/ai-discovery/user/${encodeURIComponent(r.email)}`}
+                <Link key={r.email} to={`/insights/ai-discovery/user/${encodeURIComponent(r.email)}`}
                   className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-slate-50">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[10px] font-bold text-indigo-600">
                     {r.name.split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase()}

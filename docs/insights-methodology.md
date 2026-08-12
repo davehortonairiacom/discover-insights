@@ -1,6 +1,6 @@
-# Insights Beta — data methodology
+# Insights — data methodology
 
-Every number on the Insights Beta dashboards, and exactly where it comes from.
+Every number on the Insights dashboards, and exactly where it comes from.
 
 This file is **generated** from `src/lib/provenance.js` by `scripts/generate-methodology.mjs`.
 Do not edit it by hand — run `npm run docs:methodology` instead. The same model renders the
@@ -36,7 +36,7 @@ both directions. Each join below states its rule. The three used are:
 statuses and per-app overrides are stored in this browser only. Where a number depends on one,
 it is flagged — it is a local annotation, not tenant state.
 
-## Feeds the Insights Beta reads
+## Feeds the Insights dashboards read
 
 21 of the catalog's 51 feeds are read by at least one beta dashboard.
 
@@ -66,9 +66,9 @@ it is flagged — it is a local annotation, not tenant state.
 
 ## The dashboards
 
-### Insights Beta index (/beta)
+### Insights index (/insights)
 
-- **Route:** `/beta`
+- **Route:** `/insights`
 - **Feeds:** `shadow-ai-top-apps`, `browser-events`, `users`, `cloud-ai-platform`, `dlp-violations`, `mcp-tools`, `cost-models`, `cost-users`
 - **Components documented:** 6
 
@@ -214,7 +214,7 @@ Every AI application observed in the estate — who uses it, where it was seen, 
 
 - **Persona:** Security & Risk
 - **Modelled on:** Reco · AI Discovery inventory
-- **Route:** `/beta/ai-discovery`
+- **Route:** `/insights/ai-discovery`
 - **Feeds:** `shadow-ai-top-apps`, `browser-events`, `cloud-ai-platform`, `inventory-agents`, `inventory-external-agents`, `endpoint-apps`, `dlp-violations`, `security-violations`, `users`, `gateway-monitoring`
 - **Components documented:** 14 · **cross-feed joins:** 19
 
@@ -524,7 +524,7 @@ Top AI apps by user reach, agent population and the platforms hosting it, models
 
 - **Persona:** Executives / Board
 - **Modelled on:** Reco · Executive Dashboard, Discovery view
-- **Route:** `/beta/exec-adoption`
+- **Route:** `/insights/exec-adoption`
 - **Feeds:** `shadow-ai-top-apps`, `inventory-agents`, `inventory-external-agents`, `gateway-monitoring`, `cost-users`, `users`, `browser-events`, `cost-agents`
 - **Components documented:** 9 · **cross-feed joins:** 5
 
@@ -689,7 +689,7 @@ Identity hygiene (former accounts, inactive admins), agents behaving badly, and 
 
 - **Persona:** Security & Risk
 - **Modelled on:** Reco · Executive Dashboard, Governance & Security view
-- **Route:** `/beta/exec-governance`
+- **Route:** `/insights/exec-governance`
 - **Feeds:** `users`, `cost-agents`, `inventory-external-agents`, `constraint-rules`, `security-violations`, `dlp-violations`, `responsible-ai-violations`, `agent-constraint-enforcement`
 - **Components documented:** 8 · **cross-feed joins:** 2
 
@@ -831,7 +831,7 @@ The estate cut by identity — breadth-vs-depth quadrant, app × user intensity,
 
 - **Persona:** Security & Risk
 - **Modelled on:** Discovery recommendation · the user-side angles the Reco screens imply
-- **Route:** `/beta/user-risk`
+- **Route:** `/insights/user-risk`
 - **Feeds:** `browser-events`, `cloud-ai-platform`, `dlp-violations`, `security-violations`, `responsible-ai-violations`, `users`
 - **Components documented:** 11 · **cross-feed joins:** 11
 
@@ -1047,7 +1047,7 @@ One number for the board: the share of observed AI traffic that is governed — 
 
 - **Persona:** Security & Risk
 - **Modelled on:** Discovery recommendation · the CISO percentage view the Reco authorization workflow implies
-- **Route:** `/beta/shadow-governed`
+- **Route:** `/insights/shadow-governed`
 - **Feeds:** `shadow-ai-top-apps`, `browser-events`, `endpoint-apps`, `cloud-ai-platform`, `gateway-monitoring`
 - **Components documented:** 10 · **cross-feed joins:** 6
 
@@ -1233,7 +1233,7 @@ What left the boundary — data types, severities, outcomes (blocked / redacted 
 
 - **Persona:** Privacy Teams
 - **Modelled on:** Discovery recommendation · the Privacy persona from the SAIG framing
-- **Route:** `/beta/privacy-exposure`
+- **Route:** `/insights/privacy-exposure`
 - **Feeds:** `dlp-violations`, `security-violations`, `responsible-ai-violations`, `shadow-ai-top-apps`, `browser-events`, `users`
 - **Components documented:** 12 · **cross-feed joins:** 9
 
@@ -1450,7 +1450,7 @@ The tool surface behind the agents — MCP inventory with routing state, call he
 
 - **Persona:** Platform & Builders
 - **Modelled on:** Discovery recommendation · the Platform & Builders persona from the SAIG framing
-- **Route:** `/beta/platform-mcp`
+- **Route:** `/insights/platform-mcp`
 - **Feeds:** `mcp-tools`, `mcp-request-log`, `constraint-rules`, `agent-constraint-enforcement`, `gateway-monitoring`, `cost-tools`
 - **Components documented:** 9 · **cross-feed joins:** 4
 
@@ -1605,7 +1605,7 @@ Where the AI money goes — spend by person, agent, and model; budgets against l
 
 - **Persona:** Finance / FinOps
 - **Modelled on:** Discovery recommendation · the Finance / FinOps persona from the SAIG framing
-- **Route:** `/beta/finops-spend`
+- **Route:** `/insights/finops-spend`
 - **Feeds:** `cost-models`, `cost-agents`, `budget-evaluations`, `cost-users`, `users`, `budget-spend-chart`
 - **Components documented:** 10 · **cross-feed joins:** 2
 
@@ -1769,7 +1769,7 @@ Every actionable finding the feeds can derive — violations, identity hygiene, 
 
 - **Persona:** Security & Risk
 - **Modelled on:** Discovery recommendation · closes the loop the competitor's approve / revoke / block workflows imply
-- **Route:** `/beta/remediation`
+- **Route:** `/insights/remediation`
 - **Feeds:** `dlp-violations`, `security-violations`, `responsible-ai-violations`, `users`, `browser-events`, `cloud-ai-platform`, `cost-agents`, `mcp-tools`, `shadow-ai-top-apps`, `endpoint-apps`, `budget-evaluations`
 - **Components documented:** 10 · **cross-feed joins:** 6
 
@@ -1964,10 +1964,10 @@ rule over values two feeds happen to express similarly.
 
 | Left | Right | Rule | Used by |
 |---|---|---|---|
-| `shadow-ai-top-apps.sourceApplication` | `browser-events.sourceApplication` | exact string equality | Insights Beta index (/beta) → Persona roll-up tiles |
-| `shadow-ai-top-apps.sourceApplication` | `endpoint-apps.name` | normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Insights Beta index (/beta) → Persona roll-up tiles |
-| `shadow-ai-top-apps.sourceApplication` | `cloud-ai-platform (whole row, isAIService only)` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Insights Beta index (/beta) → Persona roll-up tiles |
-| `browser-events.userEmail` | `users.email` | exact string equality | Insights Beta index (/beta) → Persona roll-up tiles |
+| `shadow-ai-top-apps.sourceApplication` | `browser-events.sourceApplication` | exact string equality | Insights index (/insights) → Persona roll-up tiles |
+| `shadow-ai-top-apps.sourceApplication` | `endpoint-apps.name` | normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Insights index (/insights) → Persona roll-up tiles |
+| `shadow-ai-top-apps.sourceApplication` | `cloud-ai-platform (whole row, isAIService only)` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Insights index (/insights) → Persona roll-up tiles |
+| `browser-events.userEmail` | `users.email` | exact string equality | Insights index (/insights) → Persona roll-up tiles |
 | `shadow-ai-top-apps.sourceApplication` | `browser-events.sourceApplication` | exact string equality | AI App Discovery → AI apps discovered |
 | `cloud-ai-platform.userIdentifier` | `browser-events.userEmail` | exact string equality | AI App Discovery → People seen using AI |
 | `shadow-ai-top-apps.sourceApplication` | `cloud-ai-platform (whole row, isAIService only)` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | AI App Discovery → OAuth grants to AI |

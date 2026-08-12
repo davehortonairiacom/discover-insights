@@ -8,7 +8,7 @@ import { useDemoActive, demoResult } from './demoData'
 // report results as they land, auto-run once a credential is present.
 // `extra` is an optional async (signal) => value for anything beyond the feed
 // catalog (a stats chain, a bare-array endpoint); its result lands in `extras`.
-// `allowDemo` lets a page honour the fabricated demo records (Insights Beta
+// `allowDemo` lets a page honour the fabricated demo records (the Insights
 // only) — when the demo flag is on, feeds resolve from fixtures instead of the
 // API and `demo` is returned true so the page can label every figure.
 export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {

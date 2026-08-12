@@ -481,7 +481,7 @@ export default function AiDiscoveryBeta() {
                       {inventory.length === 0 ? 'No apps observed.' : 'Nothing matches the current filter.'}
                     </td></tr>
                   ) : shownApps.map((a) => (
-                    <tr key={a.app} onClick={() => navigate(`/beta/ai-discovery/${encodeURIComponent(a.app)}`)}
+                    <tr key={a.app} onClick={() => navigate(`/insights/ai-discovery/${encodeURIComponent(a.app)}`)}
                       className="cursor-pointer border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50"
                       title={`Open the full report for ${a.app}`}>
                       <td className="px-5 py-2.5">
@@ -558,7 +558,7 @@ export default function AiDiscoveryBeta() {
                     const person = directory.get(u.email)
                     const band = ACTIVITY.find((b) => b.key === u.activity)
                     return (
-                      <tr key={u.email} onClick={() => navigate(`/beta/ai-discovery/user/${encodeURIComponent(u.email)}`)}
+                      <tr key={u.email} onClick={() => navigate(`/insights/ai-discovery/user/${encodeURIComponent(u.email)}`)}
                         className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50">
                         <td className="px-5 py-2.5">
                           <div className="flex items-center gap-2.5">
@@ -577,7 +577,7 @@ export default function AiDiscoveryBeta() {
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-1">
                             {[...u.apps].slice(0, 6).map((a) => (
-                              <Link key={a} to={`/beta/ai-discovery/${encodeURIComponent(a)}`} title={a} onClick={(e) => e.stopPropagation()}>
+                              <Link key={a} to={`/insights/ai-discovery/${encodeURIComponent(a)}`} title={a} onClick={(e) => e.stopPropagation()}>
                                 <AppIcon name={a} domain={domainOf(a)} className="h-6 w-6" />
                               </Link>
                             ))}

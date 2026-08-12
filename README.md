@@ -1,7 +1,7 @@
 # Discovery
 
-Loads Airia's audit, security, and discovery feeds into one place, and maps them to the fifteen
-audit reports in `Airia-Discover-Insights`. The design mirrors the `queue/` app from
+Loads Airia's audit, security, and discovery feeds into one place, and maps them to the persona dashboards
+derived from `Airia-Discover-Insights`. The design mirrors the `queue/` app from
 `davehortonairiacom/competitive-intel-platform` (branch `feat/competitive-intel-platform`).
 
 **Feeds** is the catalog of endpoints. **Insights** is what you can build with them.
@@ -36,20 +36,16 @@ requests fail over to it on 401/403, which removes most of the time pressure.
 
 **4. Then look at Insights.** Two surfaces, both fed by that one token:
 
-- **Insights** — the fifteen audit reports. **Check signals** on the index calls each report's
-  feeds and reports row counts, so you can see which are buildable against *this* tenant before
-  opening anything. Six carry live dashboards.
-- **Insights Beta** — the persona dashboards (AI Discovery, User Risk, Shadow vs Governed,
+- **Insights** — the persona dashboards (AI Discovery, User Risk, Shadow vs Governed,
   Privacy Exposure, Platform MCP, FinOps, Remediation). Each loads its own feeds on arrival and
   re-runs from the button in its header.
 - **Feeds** — the raw catalog. **Run all feeds** calls every mapped endpoint four at a time and
   reports per-feed row counts and failures. Worth doing once on a new tenant: it tells you what
   that tenant actually exposes, and it is the fastest way to spot a token that expired mid-run.
 
-**No token to hand?** The Insights Beta pages have a **Real data / Demo data** switch in the top
+**No token to hand?** The Insights and Dashboard pages have a **Real data / Demo data** switch in the top
 bar that populates them with fabricated sample records, so the layouts can be walked through
-without a tenant. It is opt-in, banner-flagged on every page, and the Feeds catalog and the
-fifteen main insights ignore it — they always read the real API.
+without a tenant. It is opt-in, banner-flagged on every page, and the Feeds catalog ignores it — it always reads the real API.
 
 ```bash
 npm run build    # -> dist/
@@ -151,14 +147,9 @@ without quotes or line wrapping. `normalizeToken()` handles all of those.
 - **Drill in** — on feeds that have a `drill`, clicking a table row opens a panel with the
   sub-info behind it: a single record (audit entry, device detail) or a child list (a repo's
   scan runs). Nested objects collapse into expandable JSON.
-- **Insights** — the fifteen reports, grouped by the four audit questions. Each shows which feeds
-  it needs and whether they can be called; **Check signals** (index) and **Run these signals**
-  (detail) call them and report row counts, so "this report is buildable" is a measurement rather
-  than a claim.
 
 ## Insights
 
-[src/lib/insights.js](src/lib/insights.js) holds the fifteen use cases from
 `Airia-Discover-Insights.pptx`, cross-referenced to feed ids per `mapping.png`. Each entry keeps
 the deck's own signal names and maps each to the feeds that supply it, so the mapping is legible
 rather than implied.
@@ -183,14 +174,12 @@ The four blocked ones are blocked on exactly two missing feeds:
 Browser Policy is the domain lists themselves (block / warn / monitor / redirect), as distinct
 from the events they produce. Both reports need it for the same reason: without the lists you
 cannot tell a blocked retry from ordinary traffic, and `redirectMappings` is what says where a
-redirect points. A HAR of those two pages unblocks four of the fifteen.
+redirect points. A HAR of those two pages unblocks four declared gaps.
 
 ### Dashboards
 
 Six insights have live dashboards, each at `/insights/{id}/dashboard` and linked from its
-insight page. 01 lives in [CoverageDashboard.jsx](src/pages/CoverageDashboard.jsx) with its
 computation in [src/lib/dashboards.js](src/lib/dashboards.js); the rest are in
-[src/pages/dash/](src/pages/dash/) on shared plumbing
 ([useDashboardFeeds](src/lib/useDashboardFeeds.js) for loading,
 [DashShell](src/components/DashShell.jsx) for the frame, hand-rolled SVG
 [Donut](src/components/Donut.jsx) / [TrendChart](src/components/TrendChart.jsx) — no chart
@@ -209,7 +198,6 @@ Details worth knowing before extending them:
 
 - **Code-side counts** (secrets, McpServer, ModelReference) come from a chain — repos → latest
   scan run → `/v1/CodeScanner/executions/{id}/statistics`, a bare `{FindingType: count}` map —
-  in [src/lib/codescan.js](src/lib/codescan.js), two calls per repo. When the chain returns
   nothing the dashboards show **unknown, not zero**; those are different claims.
 - **The device join is on hostName.** Reconcile actions carry `deviceId` values like
   `Ai-LXFGK7Q0XP`, which match the endpoint feed's `hostName` — its own `deviceId` is a
@@ -497,13 +485,10 @@ and the table will derive them, then pin the ones you want.
 | `src/App.jsx` | Shell: top bar, sidebar, mobile drawer, content area |
 | `src/components/Sidebar.jsx` | **Feeds** and **Insights** (both expandable trees) and **Settings** |
 | `src/lib/feeds.js` | Feed catalog — endpoints, columns, relationships |
-| `src/lib/insights.js` | The fifteen use cases, mapped to feed ids |
 | `src/lib/airia.js` | API client (`airiaFetch`, `loadFeed`, `loadAllFeeds`, `testToken`, `pick`) |
 | `src/lib/connection.js` | Token storage, `normalizeToken`, `tokenStatus`, `useConnection` |
 | `src/pages/Feeds.jsx` | Catalog with verification status |
 | `src/pages/FeedDetail.jsx` | Live table per feed |
-| `src/pages/Insights.jsx` | The fifteen reports by audit question |
-| `src/pages/InsightDetail.jsx` | One report: signals, methodology, readiness |
 | `src/pages/Settings.jsx` | Airia connection |
 
 ## Security

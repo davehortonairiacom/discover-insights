@@ -1,4 +1,4 @@
-// The roll-up on /beta: one headline number per Insights Beta dashboard.
+// The roll-up on /insights: one headline number per Insights dashboard.
 //
 // Each metric re-derives from the same feed rows its own dashboard reads, by
 // the same rule — so the tile and the page cannot disagree. The roll-up is

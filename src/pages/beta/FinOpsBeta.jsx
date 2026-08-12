@@ -86,7 +86,7 @@ export default function FinOpsBeta() {
                   </>
                 )
                 return person ? (
-                  <Link key={c.userId} to={`/beta/ai-discovery/user/${encodeURIComponent(person.email)}`}
+                  <Link key={c.userId} to={`/insights/ai-discovery/user/${encodeURIComponent(person.email)}`}
                     className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-50">{row}</Link>
                 ) : (
                   <div key={c.userId} className="flex items-center gap-3 px-2 py-1.5" title="Not resolvable from the loaded directory page">{row}</div>
@@ -210,7 +210,7 @@ export default function FinOpsBeta() {
                 <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-emerald-500" />Counted</span>
                 <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-amber-400" />In warning</span>
                 <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-red-500" />Blocked attempts</span>
-                <Link to="/beta/remediation" className="ml-auto font-semibold text-indigo-600 hover:underline">Budget breaches in Remediation →</Link>
+                <Link to="/insights/remediation" className="ml-auto font-semibold text-indigo-600 hover:underline">Budget breaches in Remediation →</Link>
               </div>
             </>
           )}

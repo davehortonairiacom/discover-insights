@@ -1,4 +1,4 @@
-// Generates docs/insights-beta-methodology.md from src/lib/provenance.js.
+// Generates docs/insights-methodology.md from src/lib/provenance.js.
 //
 // The document is generated, never hand-edited, for one reason: the same model
 // renders the ⓘ tooltips in the app. If the document were written separately it
@@ -14,11 +14,11 @@ import { FEEDS, feedById } from '../src/lib/feeds.js'
 import { BETA, PERSONAS, betaById } from '../src/lib/insightsBeta.js'
 
 const INDEX_ID = 'beta-index'
-const INDEX_NAME = 'Insights Beta index (/beta)'
+const INDEX_NAME = 'Insights index (/insights)'
 const nameOf = (id) => (id === INDEX_ID ? INDEX_NAME : betaById(id)?.name || id)
 
 const here = dirname(fileURLToPath(import.meta.url))
-const OUT = resolve(here, '../docs/insights-beta-methodology.md')
+const OUT = resolve(here, '../docs/insights-methodology.md')
 
 const VERIFIED_NOTE = {
   live: 'confirmed against a live tenant; the field names below are the response’s own',
@@ -36,9 +36,9 @@ const list = (arr, fn) => arr.map(fn).join('\n')
 
 /* ------------------------------ front matter ------------------------------ */
 
-const header = () => `# Insights Beta — data methodology
+const header = () => `# Insights — data methodology
 
-Every number on the Insights Beta dashboards, and exactly where it comes from.
+Every number on the Insights dashboards, and exactly where it comes from.
 
 This file is **generated** from \`src/lib/provenance.js\` by \`scripts/generate-methodology.mjs\`.
 Do not edit it by hand — run \`npm run docs:methodology\` instead. The same model renders the
@@ -89,7 +89,7 @@ const feedInventory = () => {
     return `| ${code(id)} | ${f ? f.name : '—'} | ${f?.path ? code(`${f.method || 'GET'} ${f.path}`) : '—'} | ${verifiedLabel(f)} | ${where.length} |`
   })
 
-  return `## Feeds the Insights Beta reads
+  return `## Feeds the Insights dashboards read
 
 ${used.length} of the catalog's ${FEEDS.length} feeds are read by at least one beta dashboard.
 
@@ -156,7 +156,7 @@ const indexBlock = () => {
   const feeds = [...new Set(doc.components.flatMap((c) => (c.reads || []).map((r) => r.feed)))]
   return `### ${INDEX_NAME}
 
-- **Route:** ${code('/beta')}
+- **Route:** ${code('/insights')}
 - **Feeds:** ${feeds.map(code).join(', ') || '— none; this page reads the catalog, not a tenant'}
 - **Components documented:** ${doc.components.length}
 ${doc.note ? `\n${doc.note}\n` : ''}
@@ -183,7 +183,7 @@ ${entry?.headline || ''}
 
 - **Persona:** ${persona?.name || '—'}
 - **Modelled on:** ${entry?.source || '—'}
-- **Route:** ${code(`/beta/${bid}`)}
+- **Route:** ${code(`/insights/${bid}`)}
 - **Feeds:** ${feeds.map(code).join(', ') || '—'}
 - **Components documented:** ${doc.components.length} · **cross-feed joins:** ${joins}
 ${doc.note ? `\n${doc.note}\n` : ''}

@@ -111,8 +111,8 @@ export default function Discovery() {
           <ActionsPanel actions={priorityActions(results, ctx)} />
         </div>
 
-        <Panel title="Signal joins generating insights" sub="Each insight is a join across surfaces — how many of its feeds answered."
-          right={<Link to="/insights" className="text-xs font-semibold text-indigo-600 hover:underline">Catalog →</Link>}>
+        <Panel title="Signal joins generating insights" sub="Each dashboard is a join across surfaces — how many of its feeds answered."
+          right={<Link to="/insights" className="text-xs font-semibold text-indigo-600 hover:underline">All insights →</Link>}>
           <div className="mt-3 flex flex-col gap-2">
             {signalJoins(results).map((j) => (
               <Link key={j.id} to={j.dashboard || `/insights/${j.id}`}

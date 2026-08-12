@@ -16,7 +16,7 @@ const ago = (iso) => {
   return d === 0 ? 'today' : `${d}d ago`
 }
 
-const userHref = (email) => `/beta/ai-discovery/user/${encodeURIComponent(email)}`
+const userHref = (email) => `/insights/ai-discovery/user/${encodeURIComponent(email)}`
 
 // Additive risk points, each traceable to a feed observation. Printed on the
 // row (as factor chips) and in the tooltip, so the number can be interrogated.
@@ -88,7 +88,7 @@ function Heatmap({ profiles, apps, cell, eventDomains }) {
             <th className="w-36" />
             {apps.map((a) => (
               <th key={a} className="pb-1">
-                <Link to={`/beta/ai-discovery/${encodeURIComponent(a)}`} title={`Open ${a}`} className="flex flex-col items-center gap-1">
+                <Link to={`/insights/ai-discovery/${encodeURIComponent(a)}`} title={`Open ${a}`} className="flex flex-col items-center gap-1">
                   <AppIcon name={a} domain={appDomain(a, eventDomains)} className="h-6 w-6" />
                   <span className="max-w-14 truncate text-[9px] font-medium text-slate-400">{a}</span>
                 </Link>
@@ -234,7 +234,7 @@ export default function UserRiskBeta() {
                   <span className="shrink-0 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">Deactivated</span>
                 </Link>
               ))}
-              <Link to="/beta/remediation" className="block pt-1 text-xs font-semibold text-indigo-600 hover:underline">Track in Remediation →</Link>
+              <Link to="/insights/remediation" className="block pt-1 text-xs font-semibold text-indigo-600 hover:underline">Track in Remediation →</Link>
             </div>
           )}
         </Panel>

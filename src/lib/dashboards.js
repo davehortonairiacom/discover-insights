@@ -1,4 +1,8 @@
-// Computation behind the Coverage Confidence dashboard (insight 01).
+// Coverage and governed/ungoverned computation.
+//
+// Written for the old Coverage Confidence dashboard, which no longer exists; the
+// three /dashboard screens and the Insights index all read these now, and the
+// estate size it needs is entered in Settings.
 //
 // Ground rule: every number here traces to a field in a real response, and
 // anything that is a page sample rather than a population says so. Discovery

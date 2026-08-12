@@ -82,13 +82,13 @@ function RemediationSheet({ item, record, actions, onClose }) {
           {item.user && (
             <div className="flex justify-between gap-4 py-1.5">
               <dt className="text-slate-400">User</dt>
-              <dd><Link to={`/beta/ai-discovery/user/${encodeURIComponent(item.user)}`} className="font-medium text-indigo-600 hover:underline">{item.user}</Link></dd>
+              <dd><Link to={`/insights/ai-discovery/user/${encodeURIComponent(item.user)}`} className="font-medium text-indigo-600 hover:underline">{item.user}</Link></dd>
             </div>
           )}
           {item.app && (
             <div className="flex justify-between gap-4 py-1.5">
               <dt className="text-slate-400">Application</dt>
-              <dd><Link to={`/beta/ai-discovery/${encodeURIComponent(item.app)}`} className="font-medium text-indigo-600 hover:underline">{item.app}</Link></dd>
+              <dd><Link to={`/insights/ai-discovery/${encodeURIComponent(item.app)}`} className="font-medium text-indigo-600 hover:underline">{item.app}</Link></dd>
             </div>
           )}
           <div className="flex justify-between gap-4 py-1.5">
@@ -125,7 +125,7 @@ function RemediationSheet({ item, record, actions, onClose }) {
           <button onClick={() => setRemediation(item.key, { note })}
             className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Save note</button>
           {item.type === 'shadow' && (
-            <Link to="/beta/shadow-governed" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+            <Link to="/insights/shadow-governed" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
               title="Sanction, block, or divert it on the Shadow vs Governed ladder — registering it clears this item">
               Block or divert on Shadow vs Governed →
             </Link>
@@ -327,13 +327,13 @@ export default function RemediationBeta() {
                       </td>
                       <td className="px-3 py-2">
                         {i.user ? (
-                          <Link to={`/beta/ai-discovery/user/${encodeURIComponent(i.user)}`} onClick={(e) => e.stopPropagation()}
+                          <Link to={`/insights/ai-discovery/user/${encodeURIComponent(i.user)}`} onClick={(e) => e.stopPropagation()}
                             className="text-xs text-indigo-600 hover:underline">{i.user.split('@')[0]}</Link>
                         ) : <span className="text-slate-300">—</span>}
                       </td>
                       <td className="px-3 py-2">
                         {i.app ? (
-                          <Link to={`/beta/ai-discovery/${encodeURIComponent(i.app)}`} onClick={(e) => e.stopPropagation()}
+                          <Link to={`/insights/ai-discovery/${encodeURIComponent(i.app)}`} onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-indigo-600">
                             <AppIcon name={i.app} domain={appDomain(i.app, eventDomains)} className="h-5 w-5" />
                             {i.app}

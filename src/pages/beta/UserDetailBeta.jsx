@@ -111,7 +111,7 @@ export default function UserDetailBeta() {
 
   return (
     <BetaShell betaId="ai-discovery" hook={hook}
-      backTo="/beta/ai-discovery" backLabel="AI App Discovery"
+      backTo="/insights/ai-discovery" backLabel="AI App Discovery"
       title={displayName}
       subtitle={`What ${displayName} touches across the AI estate — how recently, how often, and through which services.`}>
 
@@ -167,7 +167,7 @@ export default function UserDetailBeta() {
                   return (
                     <tr key={a.name} className="border-b border-slate-100 last:border-0">
                       <td className="py-2 pr-3">
-                        <Link to={`/beta/ai-discovery/${encodeURIComponent(a.name)}`} className="flex items-center gap-2.5 hover:opacity-80">
+                        <Link to={`/insights/ai-discovery/${encodeURIComponent(a.name)}`} className="flex items-center gap-2.5 hover:opacity-80">
                           <AppIcon name={a.name} domain={domainOf(a.name)} className="h-7 w-7" />
                           <span className="truncate font-medium text-slate-800">{a.name}</span>
                         </Link>

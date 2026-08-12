@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom'
 import { betaById } from '../lib/insightsBeta'
-import { setDemoData } from '../lib/demoData'
 import { ProvenanceSection, ProvenanceProvider } from './Provenance'
 import BuildabilityBadge from './Buildability'
 
-// Header + connection banner + progress bar shared by the Insights Beta
-// dashboards — the beta counterpart of DashShell, which is bound to the
-// fifteen-insight catalog and links back to /insights.
-export default function BetaShell({ betaId, provenanceId, title, subtitle, hook, children, backTo = '/beta', backLabel = 'Insights Beta' }) {
+// Header + connection banner + progress bar shared by the Insights
+// dashboards. (It kept the BetaShell name from when the section was called
+// Insights Beta; the section is now simply Insights.)
+export default function BetaShell({ betaId, provenanceId, title, subtitle, hook, children, backTo = '/insights', backLabel = 'Insights' }) {
   // The index has no betaId but does have provenance of its own.
   const provId = provenanceId ?? betaId
   const entry = betaById(betaId)
@@ -25,7 +24,6 @@ export default function BetaShell({ betaId, provenanceId, title, subtitle, hook,
           )}
           <h1 className="flex items-center gap-2 text-xl font-semibold">
             {title}
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">Beta</span>
             {demo ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Demo data
