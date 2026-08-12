@@ -8,6 +8,9 @@ import FeedDetail from './pages/FeedDetail'
 import Insights from './pages/Insights'
 import InsightDetail from './pages/InsightDetail'
 import CoverageDashboard from './pages/CoverageDashboard'
+import Discovery from './pages/dashboard/Discovery'
+import Posture from './pages/dashboard/Posture'
+import Trends from './pages/dashboard/Trends'
 import BetaIndex from './pages/beta/BetaIndex'
 import AiDiscoveryBeta from './pages/beta/AiDiscoveryBeta'
 import AppDetailBeta from './pages/beta/AppDetailBeta'
@@ -33,7 +36,11 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <Routes>
         <Route element={<App />}>
-          <Route path="/" element={<Navigate to="/feeds" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          {/* The Shadow AI dashboard — three executive screens over one feed union. */}
+          <Route path="/dashboard" element={<Discovery />} />
+          <Route path="/dashboard/posture" element={<Posture />} />
+          <Route path="/dashboard/trends" element={<Trends />} />
           <Route path="/feeds" element={<Feeds />} />
           <Route path="/feeds/:feedId" element={<FeedDetail />} />
           <Route path="/insights" element={<Insights />} />

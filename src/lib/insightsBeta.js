@@ -5,7 +5,9 @@
 // Airia feed supplies the signal — or that none does. The gaps are kept visible
 // on purpose: a beta section that only shows the buildable widgets would make
 // the competitive surface look smaller than it is.
-import { feedById } from './feeds'
+// Explicit extension so this module is importable by the plain-Node script that
+// generates docs/insights-beta-methodology.md, not just by Vite.
+import { feedById } from './feeds.js'
 
 // The five customer personas the beta dashboards serve (from the SAIG
 // "what it can do for you" framing). Personas without a dashboard yet stay

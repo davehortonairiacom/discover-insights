@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { insightById } from '../lib/insights'
+import { TitleTip } from './Provenance'
 
 // Header + connection banner + progress bar shared by the insight dashboards.
 export default function DashShell({ insightId, title, subtitle, hook, children }) {
@@ -66,7 +67,13 @@ export function Panel({ title, sub, right, children, className = '' }) {
     <div className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+          {/* The tip finds its own provenance from the title, so no panel has to
+              be wired by hand and a new panel is documented as soon as its name
+              exists in the model. */}
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+            {title}
+            {typeof title === 'string' && <TitleTip title={title} />}
+          </h2>
           {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
         </div>
         {right}

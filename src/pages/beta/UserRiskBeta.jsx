@@ -30,6 +30,10 @@ function riskOf(p) {
   if (p.apps.size >= 5) factors.push({ label: `${p.apps.size} apps`, pts: 5 })
   return { score: Math.min(100, factors.reduce((n, f) => n + f.pts, 0)), factors }
 }
+// The register is a leaderboard, not the directory. Named once so the panel
+// header, the slice and the footer count can never drift apart.
+const REGISTER_CAP = 25
+
 const tierOf = (score) => score >= 50 ? { label: 'High', dot: 'bg-red-500', text: 'text-red-600', fill: '#ef4444' }
   : score >= 25 ? { label: 'Elevated', dot: 'bg-amber-400', text: 'text-amber-600', fill: '#f59e0b' }
   : { label: 'Low', dot: 'bg-emerald-400', text: 'text-emerald-600', fill: '#10b981' }
@@ -247,7 +251,9 @@ export default function UserRiskBeta() {
       </Panel>
 
       <Panel title="Risk register" className="mb-1"
-        sub="Every identity, ranked by additive risk points — each factor traces to a feed observation and is listed on the row.">
+        sub={profiles.length > REGISTER_CAP
+          ? `The ${REGISTER_CAP} highest-risk of ${profiles.length.toLocaleString()} identities — each factor traces to a feed observation and is listed on the row.`
+          : 'Every identity, ranked by additive risk points — each factor traces to a feed observation and is listed on the row.'}>
         {profiles.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-400">Nothing to rank.</div>
         ) : (
@@ -264,7 +270,7 @@ export default function UserRiskBeta() {
                 </tr>
               </thead>
               <tbody>
-                {profiles.slice(0, 15).map((p) => {
+                {profiles.slice(0, REGISTER_CAP).map((p) => {
                   const tier = tierOf(p.risk.score)
                   return (
                     <tr key={p.email} onClick={() => navigate(userHref(p.email))}
@@ -302,11 +308,11 @@ export default function UserRiskBeta() {
                 })}
               </tbody>
             </table>
-            {profiles.length > 15 && <div className="pt-2 text-xs text-slate-400">+ {profiles.length - 15} more identities in the loaded windows.</div>}
+            {profiles.length > REGISTER_CAP && <div className="pt-2 text-xs text-slate-400">{nf.format(profiles.length - REGISTER_CAP)} lower-risk identities are not listed. The quadrant and heatmap above plot the full set.</div>}
           </div>
         )}
         <GapNote>
-          Risk points are a Discovery heuristic over one loaded page per feed — a ranking aid, not a measurement. Violations are matched to users by email string because the violation feeds' field names are unconfirmed; identity flags come from the first directory page (50 of the tenant's users).
+          Risk points are a Discovery heuristic over one loaded page per feed — a ranking aid, not a measurement. Violations are matched to users by email string because the violation feeds' field names are unconfirmed; identity flags come from the one directory page the run fetched, so a user the estate saw but that page did not return carries no directory detail.
         </GapNote>
       </Panel>
     </BetaShell>

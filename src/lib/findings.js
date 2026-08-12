@@ -19,6 +19,34 @@ export const whenOf = (row) => {
   return k ? row[k] : null
 }
 
+// The three violation feed ids, and the one honest way to read them together.
+//
+// They are not three feeds. `violationFeed()` in the catalog builds all three
+// from the same path with the same `violationItemTypeFlags: 7816` bitmask (7816
+// = every type), and the catalog declares `sharesEndpointWith` to say so. So
+// against a live tenant all three return the SAME rows, and concatenating them
+// triples every count — incidents, criticals, per-user findings, queue items.
+//
+// Demo mode hides this, because the fixtures give each id its own rows. Any code
+// that needs "all violations" must use this reader, which collapses identical
+// rows by id (falling back to row identity), so the count is right whether the
+// endpoint is shared or genuinely split later.
+export const VIOLATION_FEED_IDS = ['dlp-violations', 'security-violations', 'responsible-ai-violations']
+
+export function allViolationRows(results, rowsOf) {
+  const seen = new Set()
+  const out = []
+  for (const id of VIOLATION_FEED_IDS) {
+    for (const row of rowsOf(results[id])) {
+      const key = row?.id != null ? `id:${row.id}` : `row:${JSON.stringify(row)}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(row)
+    }
+  }
+  return out
+}
+
 export const severityOf = (row) => {
   for (const k of ['severity', 'severityLevel', 'riskLevel', 'risk']) if (row[k] != null && row[k] !== '') return String(row[k])
   return null

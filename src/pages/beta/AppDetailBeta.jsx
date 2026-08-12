@@ -8,6 +8,7 @@ import { Panel, GapNote } from '../../components/DashShell'
 import { useDashboardFeeds, rowsOf, daysSince } from '../../lib/useDashboardFeeds'
 import { useAppActions, setAction, actionFor, clearActions, overrideCount } from '../../lib/appActions'
 import { rowMentions, whenOf, severityOf, summaryOf, sevChip } from '../../lib/findings'
+import { appRisk } from '../../lib/appRisk'
 import { useSanctions, sanctionFor } from '../../lib/sanctions'
 import { airiaFetch } from '../../lib/airia'
 
@@ -79,19 +80,17 @@ export default function AppDetailBeta() {
   const sec = matched('security-violations')
   const rai = matched('responsible-ai-violations')
 
-  // ---- General score: start at 100, subtract printed deductions. ----
-  const blockedShare = appEvents.length ? blockedEvents.length / appEvents.length : 0
-  const gradePenalty = !ep?.securityScore ? 0
-    : /^a/i.test(ep.securityScore) ? 0 : /^b/i.test(ep.securityScore) ? 5 : /^c/i.test(ep.securityScore) ? 10 : 20
-  const deductions = [
-    { label: `Blocked traffic share (${Math.round(blockedShare * 100)}% of ${appEvents.length} events)`, points: Math.round(40 * blockedShare) },
-    { label: `DLP violations mentioning the app (${dlp ? dlp.length : 'feed unavailable'})`, points: Math.min(25, 5 * (dlp?.length || 0)) },
-    { label: `Security violations mentioning the app (${sec ? sec.length : 'feed unavailable'})`, points: Math.min(15, 5 * (sec?.length || 0)) },
-    { label: `OAuth grants to corporate data (${oauthGrants.length})`, points: oauthGrants.length ? 10 : 0 },
-    { label: `Endpoint security score (${ep?.securityScore || 'not on endpoints'})`, points: gradePenalty },
-  ]
-  const score = Math.max(0, 100 - deductions.reduce((n, d) => n + d.points, 0))
-  const flagged = deductions.filter((d) => d.points > 0).length
+  // ---- General score: start at 100, subtract printed deductions. The rule
+  // lives in lib/appRisk so the discovery inventory buckets apps by the same
+  // number this page explains. ----
+  const { score, deductions, flagged } = appRisk({
+    events: appEvents.length,
+    blocked: blockedEvents.length,
+    dlpCount: dlp ? dlp.length : null,
+    secCount: sec ? sec.length : null,
+    grants: oauthGrants.length,
+    securityScore: ep?.securityScore,
+  })
   const scoreTone = score >= 80 ? 'text-emerald-600' : score >= 60 ? 'text-amber-600' : 'text-red-600'
 
   // ---- Radar values: normalise each observable axis against the max count. ----

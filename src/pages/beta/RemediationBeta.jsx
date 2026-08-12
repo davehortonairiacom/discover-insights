@@ -30,6 +30,26 @@ const ageOf = (iso) => {
   return d === 0 ? 'today' : `${d}d`
 }
 
+// Severity buckets by the same sevRank the chips use, so the split and the
+// table can't disagree on what counts as critical.
+const SEV_BUCKETS = [
+  { label: 'Critical', rank: 4, cls: 'bg-red-500' },
+  { label: 'High', rank: 3, cls: 'bg-orange-500' },
+  { label: 'Medium', rank: 2, cls: 'bg-amber-500' },
+  { label: 'Low', rank: 1, cls: 'bg-sky-500' },
+]
+
+// Age of an open item, in days since its own timestamp. The last bucket is the
+// one that matters — everything else stays a single recessive hue.
+const AGE_BUCKETS = [
+  { label: '0–2d', upto: 2 },
+  { label: '3–7d', upto: 7 },
+  { label: '1–2w', upto: 14 },
+  { label: '2–4w', upto: 30 },
+  { label: '>30d', upto: Infinity },
+]
+const AGE_PLOT = 72
+
 // Item drill-in: the full record, the status controls, a local note, and the
 // one action with a documented endpoint (revoke) where it applies.
 function RemediationSheet({ item, record, actions, onClose }) {
@@ -166,6 +186,18 @@ export default function RemediationBeta() {
     .filter((i) => !search || JSON.stringify(i).toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => statusOrder[a.record.status] - statusOrder[b.record.status] || sevRank(b.severity) - sevRank(a.severity))
 
+  // The open queue's two shapes: how bad it is, and how long it's been waiting.
+  const sevSplit = SEV_BUCKETS.map((b) => ({ ...b, value: open.filter((i) => sevRank(i.severity) === b.rank).length }))
+  const sevTotal = sevSplit.reduce((n, b) => n + b.value, 0)
+
+  const openAges = open.map((i) => daysSince(i.when)).filter((d) => d != null)
+  const ageSplit = AGE_BUCKETS.map((b, idx) => {
+    const from = idx === 0 ? -Infinity : AGE_BUCKETS[idx - 1].upto
+    return { ...b, value: openAges.filter((d) => d > from && d <= b.upto).length }
+  })
+  const maxAge = Math.max(...ageSplit.map((b) => b.value), 1)
+  const undated = open.length - openAges.length
+
   const typeCounts = Object.keys(TYPE_LABELS).map((t) => [t, withStatus.filter((i) => i.type === t).length])
   const openItem = withStatus.find((i) => i.key === openKey)
 
@@ -183,6 +215,54 @@ export default function RemediationBeta() {
         <Kpi label="Resolved" value={nf.format(resolved.length)} tone={resolved.length ? 'ok' : undefined} sub="locally recorded" />
         <Kpi label="Dismissed" value={nf.format(dismissed.length)} sub="accepted as-is" />
       </div>
+
+      {open.length > 0 && (
+        <div className="mb-4 grid gap-3 lg:grid-cols-2">
+          <Panel title="Open by severity" sub={`${nf.format(open.length)} open · ${nf.format(critOpen.length)} critical or high`}>
+            <div className="mt-3 flex h-6 w-full gap-0.5">
+              {sevSplit.map((b) => b.value > 0 && (
+                <div key={b.label} className={`${b.cls} first:rounded-l-md last:rounded-r-md`}
+                  style={{ flexGrow: b.value, flexBasis: 0 }}
+                  title={`${b.label}: ${nf.format(b.value)} of ${nf.format(sevTotal)} (${Math.round((b.value / sevTotal) * 100)}%)`} />
+              ))}
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
+              {sevSplit.map((b) => (
+                <span key={b.label} className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                  <span className={`h-2 w-2 rounded-sm ${b.value ? b.cls : 'bg-slate-200'}`} />
+                  {b.label}
+                  <span className="font-semibold tabular-nums text-slate-700">{nf.format(b.value)}</span>
+                </span>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="Age of open items"
+            sub={undated ? `${nf.format(undated)} of ${nf.format(open.length)} carry no timestamp and are not plotted` : 'days since each finding’s own timestamp'}>
+            {openAges.length === 0 ? (
+              <div className="py-7 text-center text-sm text-slate-400">No open item carries a date.</div>
+            ) : (
+              <>
+                <div className="mt-3 flex items-end gap-2" style={{ height: AGE_PLOT + 20 }}>
+                  {ageSplit.map((b, i) => (
+                    <div key={b.label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                      <span className="text-[11px] font-semibold tabular-nums text-slate-600">{b.value || ''}</span>
+                      <div className={`w-full rounded-t ${i === ageSplit.length - 1 && b.value ? 'bg-red-500' : 'bg-indigo-300'}`}
+                        style={{ height: b.value ? Math.max((b.value / maxAge) * AGE_PLOT, 3) : 0 }}
+                        title={`${b.label}: ${nf.format(b.value)} open`} />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-1 flex gap-2 border-t border-slate-100 pt-1.5">
+                  {ageSplit.map((b) => (
+                    <span key={b.label} className="min-w-0 flex-1 text-center text-[10px] text-slate-400">{b.label}</span>
+                  ))}
+                </div>
+              </>
+            )}
+          </Panel>
+        </div>
+      )}
 
       <Panel title="Queue" className="mb-1"
         sub="Click an item for the full record, status controls, and the actions that apply."

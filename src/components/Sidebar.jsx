@@ -12,6 +12,7 @@ const I = {
   settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1.08-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z',
   beta: 'M9 3h6M10 3v5.2L4.6 17.4A2.4 2.4 0 006.7 21h10.6a2.4 2.4 0 002.1-3.6L14 8.2V3M7.5 14h9',
   chevron: 'M9 6l6 6-6 6',
+  dashboard: 'M4 13h6V4H4v9zM14 20h6v-9h-6v9zM4 20h6v-4H4v4zM14 8h6V4h-6v4z',
 }
 function Icon({ name, className = 'h-[18px] w-[18px]' }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}><path d={I[name]} /></svg>
@@ -75,6 +76,12 @@ export default function Sidebar({ onNavigate }) {
 
   return (
     <nav className="flex h-full flex-col overflow-y-auto px-2 py-3" onClick={onNavigate}>
+      {/* Dashboard — the landing surface, above the catalogs it summarises. */}
+      <NavLink to="/dashboard" className={cls}>
+        <Icon name="dashboard" />
+        <span>Dashboard</span>
+      </NavLink>
+
       {/* Feeds — expandable, mirroring the Airia audit sidebar. */}
       <div className={`${linkBase} pr-2 ${feedsActive ? activeCls : idleCls}`}>
         <button
