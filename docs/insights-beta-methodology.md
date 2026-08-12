@@ -78,6 +78,11 @@ Two different kinds of number share this page. The band at the top is self-descr
 
 How much of the competitor’s surface this rebuild covers.
 
+**Reads — no API call**
+
+- `src/lib/insightsBeta.js` (in repo) — `BETA[].widgets[].status`
+  <br/>Hand-declared per widget: live (buildable), partial, or gap.
+
 **Rule.** Every widget declared across the nine beta dashboards, bucketed by its status: buildable, partial, or gap. The ring centre is the buildable share. Clicking a slice filters the widget-by-widget mapping at the foot of the page.
 
 **Not from a feed**
@@ -91,6 +96,13 @@ How much of the competitor’s surface this rebuild covers.
 #### Dashboards
 
 How many beta dashboards exist, and how many rest entirely on live-verified feeds.
+
+**Reads — no API call**
+
+- `src/lib/insightsBeta.js` (in repo) — `BETA[].feeds`
+  <br/>Which feeds each dashboard declares it reads.
+- `src/lib/feeds.js` (in repo) — `FEEDS[].verified`
+  <br/>Whether each endpoint’s response has been confirmed against a tenant.
 
 **Rule.** Count of catalog entries, split by whether every feed the dashboard reads is marked `live` in the feed catalog.
 
@@ -106,6 +118,11 @@ How many beta dashboards exist, and how many rest entirely on live-verified feed
 
 The union of feeds the nine dashboards read, split by verification state.
 
+**Reads — no API call**
+
+- `src/lib/feeds.js` (in repo) — `FEEDS[].verified`
+  <br/>Whether each endpoint’s response has been confirmed against a tenant.
+
 **Rule.** Distinct feed ids across all beta dashboards, split into `live` versus `documented` using the feed catalog.
 
 **Not from a feed**
@@ -120,6 +137,11 @@ The union of feeds the nine dashboards read, split by verification state.
 
 Widgets that no Airia feed can supply, per dashboard.
 
+**Reads — no API call**
+
+- `src/lib/insightsBeta.js` (in repo) — `BETA[].widgets[].status`
+  <br/>Hand-declared per widget: live (buildable), partial, or gap.
+
 **Rule.** Widgets with status `gap`, counted per dashboard and ranked. Clicking a bar filters the mapping below to that dashboard.
 
 **Not from a feed**
@@ -133,6 +155,11 @@ Widgets that no Airia feed can supply, per dashboard.
 #### Rebuild coverage by dashboard
 
 Each dashboard’s composition of buildable, partial and gap widgets.
+
+**Reads — no API call**
+
+- `src/lib/insightsBeta.js` (in repo) — `BETA[].widgets[].status`
+  <br/>Hand-declared per widget: live (buildable), partial, or gap.
 
 **Rule.** Per dashboard, its widgets bucketed by status. Bar length encodes the widget total, so a screen carrying eleven widgets draws longer than one carrying four.
 

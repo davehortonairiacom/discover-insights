@@ -116,6 +116,14 @@ const componentBlock = (c) => {
     }))
   }
 
+  if (c.sources?.length) {
+    out.push('', '**Reads — no API call**', '')
+    out.push(...c.sources.map((x) => {
+      const fields = x.fields?.length ? x.fields.map(code).join(', ') : '—'
+      return `- ${code(x.path)} (in repo) — ${fields}${x.note ? `\n  <br/>${x.note}` : ''}`
+    }))
+  }
+
   if (c.derivation) out.push('', `**Rule.** ${c.derivation}`)
 
   if (c.joins?.length) {

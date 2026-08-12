@@ -11,6 +11,7 @@ import { useDashboardFeeds, rowsOf } from '../../lib/useDashboardFeeds'
 import { useSanctions } from '../../lib/sanctions'
 import { useRemediation } from '../../lib/remediation'
 import { ROLLUP_FEEDS, rollupMetric } from '../../lib/betaRollup'
+import { ROLLUP_MIRRORS } from '../../lib/provenance'
 
 const nf = new Intl.NumberFormat()
 const TONE = { bad: 'text-red-600', warn: 'text-amber-600', ok: 'text-emerald-600' }
@@ -59,10 +60,13 @@ function RollupWidget({ entry, metric }) {
 
       <div className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {/* The persona tip above documents these tiles, so the hint rides on
-              the label rather than adding a second icon. */}
-          <div className="flex items-center gap-1 text-xs font-medium text-slate-600" title={metric.hint || undefined}>
+          {/* The tile re-derives the dashboard's own headline, so its tip is that
+              dashboard's component — exact endpoint and fields, one description. */}
+          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600" title={metric.hint || undefined}>
             {metric.label}
+            {ROLLUP_MIRRORS[entry.id] && (
+              <ProvenanceTip dashboardId={entry.id} componentKey={ROLLUP_MIRRORS[entry.id]} align="left" />
+            )}
           </div>
           <div className={`text-3xl font-semibold tabular-nums ${TONE[metric.tone] || 'text-slate-900'}`}>
             {metric.value ?? '—'}

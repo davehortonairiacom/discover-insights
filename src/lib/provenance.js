@@ -86,6 +86,27 @@ const C = {
   noBaseline: 'No feed stores a previous period, so nothing here can be trended without the locally-kept posture history.',
 }
 
+// Which component of a dashboard the /beta roll-up tile re-derives.
+//
+// betaRollup's whole design rule is that a tile never gets a private definition
+// of a number — it recomputes the dashboard's own headline from the same feeds by
+// the same rule. So the honest provenance for a tile IS the target dashboard's
+// component, and pointing at it keeps one description rather than two that can
+// drift. Where the headline rests on a shared derivation (the estate, the profile
+// set, the derived queue) the tile points at that, because it is the thing that
+// lists the feeds and the joins.
+export const ROLLUP_MIRRORS = {
+  'ai-discovery': 'kpi-apps-discovered',
+  'exec-adoption': 'kpi-active-users-30d',
+  'exec-governance': 'kpi-former-accounts',
+  'user-risk': 'profiles',
+  'shadow-governed': 'estate',
+  'privacy-exposure': 'kpi-dlp-violations',
+  'platform-mcp': 'kpi-gateway-routed',
+  'finops-spend': 'kpi-model-spend',
+  remediation: 'derivation',
+}
+
 /* ------------------------------- the model -------------------------------- */
 
 export const PROVENANCE = {
@@ -100,6 +121,7 @@ export const PROVENANCE = {
     components: [
       {
         key: 'kpi-widgets-rebuilt', name: 'Their widgets, rebuilt',
+        sources: [{ path: 'src/lib/insightsBeta.js', fields: ['BETA[].widgets[].status'], note: 'Hand-declared per widget: live (buildable), partial, or gap.' }],
         what: 'How much of the competitor’s surface this rebuild covers.',
         reads: [],
         derivation: 'Every widget declared across the nine beta dashboards, bucketed by its status: buildable, partial, or gap. The ring centre is the buildable share. Clicking a slice filters the widget-by-widget mapping at the foot of the page.',
@@ -109,6 +131,10 @@ export const PROVENANCE = {
       },
       {
         key: 'kpi-dashboards', name: 'Dashboards',
+        sources: [
+          { path: 'src/lib/insightsBeta.js', fields: ['BETA[].feeds'], note: 'Which feeds each dashboard declares it reads.' },
+          { path: 'src/lib/feeds.js', fields: ['FEEDS[].verified'], note: 'Whether each endpoint’s response has been confirmed against a tenant.' },
+        ],
         what: 'How many beta dashboards exist, and how many rest entirely on live-verified feeds.',
         reads: [],
         derivation: 'Count of catalog entries, split by whether every feed the dashboard reads is marked `live` in the feed catalog.',
@@ -118,6 +144,7 @@ export const PROVENANCE = {
       },
       {
         key: 'kpi-feeds-behind', name: 'Feeds behind them',
+        sources: [{ path: 'src/lib/feeds.js', fields: ['FEEDS[].verified'], note: 'Whether each endpoint’s response has been confirmed against a tenant.' }],
         what: 'The union of feeds the nine dashboards read, split by verification state.',
         reads: [],
         derivation: 'Distinct feed ids across all beta dashboards, split into `live` versus `documented` using the feed catalog.',
@@ -127,6 +154,7 @@ export const PROVENANCE = {
       },
       {
         key: 'kpi-declared-gaps', name: 'Declared gaps',
+        sources: [{ path: 'src/lib/insightsBeta.js', fields: ['BETA[].widgets[].status'], note: 'Hand-declared per widget: live (buildable), partial, or gap.' }],
         what: 'Widgets that no Airia feed can supply, per dashboard.',
         reads: [],
         derivation: 'Widgets with status `gap`, counted per dashboard and ranked. Clicking a bar filters the mapping below to that dashboard.',
@@ -136,6 +164,7 @@ export const PROVENANCE = {
       },
       {
         key: 'panel-coverage-by-dashboard', name: 'Rebuild coverage by dashboard',
+        sources: [{ path: 'src/lib/insightsBeta.js', fields: ['BETA[].widgets[].status'], note: 'Hand-declared per widget: live (buildable), partial, or gap.' }],
         what: 'Each dashboard’s composition of buildable, partial and gap widgets.',
         reads: [],
         derivation: 'Per dashboard, its widgets bucketed by status. Bar length encodes the widget total, so a screen carrying eleven widgets draws longer than one carrying four.',

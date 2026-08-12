@@ -60,6 +60,31 @@ function Body({ entry }) {
         </div>
       )}
 
+      {/* Some panels describe the catalog rather than a tenant. They get the same
+          treatment as Reads, so the absence of an endpoint reads as a fact about
+          the panel rather than as missing documentation. */}
+      {entry.sources?.length > 0 && (
+        <div>
+          <div className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Reads — no API call</div>
+          <ul className="flex flex-col gap-2">
+            {entry.sources.map((src) => (
+              <li key={src.path} className="border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+                <div className="flex flex-wrap items-baseline gap-1.5">
+                  <code className="text-[11px] font-semibold text-violet-700">{src.path}</code>
+                  <span className="rounded bg-violet-50 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-200">in repo</span>
+                </div>
+                {src.fields?.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {src.fields.map((f) => <code key={f} className="rounded bg-slate-100 px-1 py-px text-[10px] text-slate-600">{f}</code>)}
+                  </div>
+                )}
+                {src.note && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">{src.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {entry.derivation && (
         <div>
           <div className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Rule</div>
@@ -228,7 +253,10 @@ function Tip({ entry, align = 'right' }) {
 
   return (
     <>
-      <button ref={btnRef} type="button" onClick={() => setOpen((v) => !v)}
+      {/* Some tips sit inside a Link (the /beta roll-up tiles), so the click must
+          not reach the anchor or opening the tip would navigate away. */}
+      <button ref={btnRef} type="button"
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v) }}
         aria-expanded={open}
         aria-label={`Where "${entry.name}" comes from`}
         title={`${entry.name} — reads ${entry.reads?.map((r) => r.feed).join(', ') || 'no feed'}. Click for fields and joins.`}
