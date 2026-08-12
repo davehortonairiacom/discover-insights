@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { betaById } from '../lib/insightsBeta'
 import { setDemoData } from '../lib/demoData'
 import { ProvenanceSection, ProvenanceProvider } from './Provenance'
+import BuildabilityBadge from './Buildability'
 
 // Header + connection banner + progress bar shared by the Insights Beta
 // dashboards — the beta counterpart of DashShell, which is bound to the
@@ -38,7 +39,10 @@ export default function BetaShell({ betaId, provenanceId, title, subtitle, hook,
           <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
           {entry && <p className="mt-0.5 text-xs text-slate-400">Modeled on {entry.source}</p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* Top right, before the run controls: how populatable this page is
+              from the data model, independent of whether it loaded today. */}
+          <BuildabilityBadge dashboardId={provId} />
           {ranAt && <span className="text-xs text-slate-400">as of {ranAt.toLocaleTimeString()}</span>}
           <button onClick={run} disabled={!connected && !demo}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 ${running ? 'bg-slate-600 hover:bg-slate-500' : 'bg-indigo-600 hover:bg-indigo-500'}`}>

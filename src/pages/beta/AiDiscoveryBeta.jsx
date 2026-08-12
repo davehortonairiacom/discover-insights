@@ -4,7 +4,7 @@ import BetaShell from '../../components/BetaShell'
 import AppIcon, { normApp as norm, domainsFromEvents, appDomain } from '../../components/AppIcon'
 import { GapNote, Panel } from '../../components/DashShell'
 import { Sparkline, MiniBars, Ring, RingLegend, VBars, HBars } from '../../components/charts'
-import { useDashboardFeeds, rowsOf, popOf, daysSince } from '../../lib/useDashboardFeeds'
+import { useDashboardFeeds, rowsOf, popOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { useAppActions, clearActions, overrideCount } from '../../lib/appActions'
 import { rowMentions } from '../../lib/findings'
 import { appRisk, RISK_BANDS } from '../../lib/appRisk'
@@ -289,7 +289,7 @@ export default function AiDiscoveryBeta() {
 
   const maxUsers = Math.max(...inventory.map((a) => a.users), 1)
   const overrides = overrideCount(actions)
-  const answered = Boolean(results['shadow-ai-top-apps'])
+  const topAppsAnswered = feedAnswered(results['shadow-ai-top-apps'])
 
   return (
     <BetaShell betaId="ai-discovery" hook={hook}
@@ -301,7 +301,7 @@ export default function AiDiscoveryBeta() {
         <Panel title="AI apps discovered">
           <div className="mt-1 flex items-end justify-between gap-2">
             <div>
-              <div className="text-3xl font-semibold tabular-nums text-slate-900">{answered ? nf.format(inventory.length) : '—'}</div>
+              <div className="text-3xl font-semibold tabular-nums text-slate-900">{topAppsAnswered ? nf.format(inventory.length) : '—'}</div>
               <div className={`text-[11px] ${windowDays > 7 && newApps && newApps < inventory.length ? 'text-emerald-600' : 'text-slate-400'}`}>{arrivalNote(newApps, inventory.length)}</div>
             </div>
           </div>
@@ -310,7 +310,7 @@ export default function AiDiscoveryBeta() {
 
         <Panel title="People seen using AI">
           <div className="mt-1">
-            <div className="text-3xl font-semibold tabular-nums text-slate-900">{results['browser-events'] ? nf.format(userRows.length) : '—'}</div>
+            <div className="text-3xl font-semibold tabular-nums text-slate-900">{feedAnswered(results['browser-events']) ? nf.format(userRows.length) : '—'}</div>
             <div className={`text-[11px] ${windowDays > 7 && newUsers && newUsers < userRows.length ? 'text-emerald-600' : 'text-slate-400'}`}>{arrivalNote(newUsers, userRows.length)}</div>
           </div>
           <div className="mt-2"><Sparkline values={cumulative(userArrivals.counts)} color="#0ea5e9" /></div>
@@ -318,7 +318,7 @@ export default function AiDiscoveryBeta() {
 
         <Panel title="Browser events">
           <div className="mt-1">
-            <div className="text-3xl font-semibold tabular-nums text-slate-900">{results['browser-events'] ? nf.format(popOf(results['browser-events'])) : '—'}</div>
+            <div className="text-3xl font-semibold tabular-nums text-slate-900">{feedAnswered(results['browser-events']) ? nf.format(popOf(results['browser-events'])) : '—'}</div>
             <div className={`text-[11px] ${!eventSplit ? 'text-slate-400' : eventSplit.pct > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
               {eventSplit
                 ? `${eventSplit.pct > 0 ? '↑' : '↓'} ${Math.abs(eventSplit.pct).toFixed(1)}% vs. prior ${eventSplit.days}d in window`
@@ -331,7 +331,7 @@ export default function AiDiscoveryBeta() {
         <Panel title="OAuth grants to AI">
           <div className="mt-1 flex items-center justify-between gap-3">
             <div>
-              <div className="text-3xl font-semibold tabular-nums text-slate-900">{results['cloud-ai-platform'] ? nf.format(aiGrantApps.length) : '—'}</div>
+              <div className="text-3xl font-semibold tabular-nums text-slate-900">{feedAnswered(results['cloud-ai-platform']) ? nf.format(aiGrantApps.length) : '—'}</div>
               <div className="text-[11px] text-amber-700">
                 {inventory.filter((a) => a.onOAuth).length} apps reach corporate data
               </div>
@@ -378,7 +378,7 @@ export default function AiDiscoveryBeta() {
       {/* ---------------- Distributions, each a filter ---------------- */}
       <div className="mb-3 grid gap-3 lg:grid-cols-2 2xl:grid-cols-4">
         <Panel title="Apps by discovery method" sub="Click a slice to filter the inventory.">
-          {!answered ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
+          {!topAppsAnswered ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
               <Ring slices={comboSlices} size={132} thickness={19}
                 centerValue={nf.format(inventory.length)} centerLabel="apps"
@@ -390,7 +390,7 @@ export default function AiDiscoveryBeta() {
         </Panel>
 
         <Panel title="Apps by risk band" sub="100 minus the deductions the app report prints.">
-          {!answered ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
+          {!topAppsAnswered ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
             <div className="mt-3">
               <VBars items={riskItems} onBar={set('risk')} activeKey={activeFor('risk')} height={124} />
             </div>
@@ -618,7 +618,7 @@ export default function AiDiscoveryBeta() {
           sub="The one geographic field in the catalog — it describes gateway traffic, not the browser users above.">
           {!countryItems.length ? (
             <div className="py-10 text-center text-sm text-slate-400">
-              {results['gateway-monitoring'] ? 'No country code on the loaded rows.' : 'Gateway feed not read.'}
+              {feedAnswered(results['gateway-monitoring']) ? 'No country code on the loaded rows.' : 'Gateway feed not read.'}
             </div>
           ) : (
             <div className="mt-3">

@@ -59,6 +59,12 @@ export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {
 }
 
 /* Shared readers over a feed result. */
+// A feed has ANSWERED only if the request succeeded. `results[id]` alone is
+// truthy for `{status:'error'}` as well, so guarding on it turns a failed request
+// into a confident zero — the exact inversion every dashboard here is written to
+// avoid. Guard on this instead.
+export const answered = (r) => r?.status === 'ok'
+
 export const rowsOf = (r) => (r?.status === 'ok' ? r.rows || [] : [])
 export const popOf = (r) => (r?.status === 'ok' ? (r.total != null ? r.total : (r.rows || []).length) : null)
 export const isSample = (r) => Boolean(r?.status === 'ok' && r.total != null && r.total > (r.rows || []).length)

@@ -6,7 +6,7 @@
 // dashboard stands behind: where a page's headline needs a formula (the
 // governed share, the remediation queue), the shared primitive is reused
 // rather than re-invented.
-import { rowsOf, popOf } from './useDashboardFeeds'
+import { rowsOf, popOf, answered } from './useDashboardFeeds'
 import { severityOf, sevRank, userOf, rowMentions, allViolationRows } from './findings'
 import { classifyApp, tierMeta } from './sanctions'
 import { deriveRemediationItems, remediationFor } from './remediation'
@@ -123,7 +123,7 @@ const severityBars = (severities, caption) => {
 const METRICS = {
   'ai-discovery': (r) => ({
     label: 'AI apps observed',
-    value: r['shadow-ai-top-apps'] ? nf.format(rowsOf(r['shadow-ai-top-apps']).length) : null,
+    value: answered(r['shadow-ai-top-apps']) ? nf.format(rowsOf(r['shadow-ai-top-apps']).length) : null,
     sub: r['browser-events']
       ? `${nf.format(popOf(r['browser-events']))} browser events behind them`
       : 'server-side top-apps aggregation',
@@ -146,7 +146,7 @@ const METRICS = {
     }
     return {
       label: 'Active AI users, 30d',
-      value: r['cost-users'] ? nf.format(popOf(r['cost-users'])) : null,
+      value: answered(r['cost-users']) ? nf.format(popOf(r['cost-users'])) : null,
       sub: 'identities in the 30-day per-user rollup',
       chart: bars(
         [...byApp].map(([label, users]) => ({ label, value: users.size })),
@@ -160,9 +160,9 @@ const METRICS = {
     const former = users.filter((u) => u.isActive === false)
     return {
       label: 'Former accounts still listed',
-      value: r['users'] ? nf.format(former.length) : null,
+      value: answered(r['users']) ? nf.format(former.length) : null,
       tone: former.length ? 'bad' : 'ok',
-      sub: r['users'] ? `of ${nf.format(users.length)} in the directory` : 'deactivated accounts in /v1/Users',
+      sub: answered(r['users']) ? `of ${nf.format(users.length)} in the directory` : 'deactivated accounts in /v1/Users',
       chart: split([
         { label: 'Active', value: users.length - former.length, color: CLS.good },
         { label: 'Former', value: former.length, color: CLS.bad },
@@ -176,7 +176,7 @@ const METRICS = {
     const former = [...seen].filter(([email, events]) => events > 0 && directory.get(email)?.isActive === false)
     return {
       label: 'Identities in the AI estate',
-      value: r['browser-events'] ? nf.format(seen.size) : null,
+      value: answered(r['browser-events']) ? nf.format(seen.size) : null,
       tone: former.length ? 'bad' : undefined,
       sub: former.length
         ? `${nf.format(former.length)} deactivated but still generating traffic`
@@ -212,9 +212,9 @@ const METRICS = {
     const dlp = rowsOf(r['dlp-violations'])
     return {
       label: 'DLP violations',
-      value: r['dlp-violations'] ? nf.format(dlp.length) : null,
+      value: answered(r['dlp-violations']) ? nf.format(dlp.length) : null,
       tone: critical.length ? 'bad' : dlp.length ? 'warn' : 'ok',
-      sub: r['dlp-violations'] ? `${nf.format(critical.length)} critical or high across all three feeds` : 'loaded window',
+      sub: answered(r['dlp-violations']) ? `${nf.format(critical.length)} critical or high across all three feeds` : 'loaded window',
       chart: severityBars(violationRows(r).map(severityOf), 'Violations by severity'),
     }
   },
@@ -239,7 +239,7 @@ const METRICS = {
     const models = rowsOf(r['cost-models'])
     return {
       label: 'Model spend, 30d',
-      value: r['cost-models'] ? money(models.reduce((n, m) => n + (Number(m.totalCost) || 0), 0)) : null,
+      value: answered(r['cost-models']) ? money(models.reduce((n, m) => n + (Number(m.totalCost) || 0), 0)) : null,
       sub: `across ${nf.format(models.length)} loaded models — a floor, not a total`,
       chart: bars(
         models.map((m) => ({
@@ -256,18 +256,18 @@ const METRICS = {
     // The queue derives from eleven feeds, so an empty one is only a real zero
     // once at least one of them has answered — otherwise it reads as "nothing
     // to fix" when the truth is "nothing was read".
-    const answered = betaById('remediation').feeds.some((id) => r[id])
+    const anyFeedAnswered = betaById('remediation').feeds.some((id) => answered(r[id]))
     const items = deriveRemediationItems(r, { apps, sanctions })
     const open = items.filter((i) => remediationFor(remediation, i.key).status === 'open')
     const critOpen = open.filter((i) => sevRank(i.severity) >= 3)
     return {
       label: 'Open findings',
-      value: answered ? nf.format(open.length) : null,
-      tone: !answered ? undefined : open.length ? 'bad' : 'ok',
-      sub: answered
+      value: anyFeedAnswered ? nf.format(open.length) : null,
+      tone: !anyFeedAnswered ? undefined : open.length ? 'bad' : 'ok',
+      sub: anyFeedAnswered
         ? `${nf.format(items.length)} derived · ${nf.format(critOpen.length)} critical or high`
         : 'derived on load from eleven feeds',
-      chart: answered ? severityBars(open.map((i) => i.severity), 'Open by severity') : null,
+      chart: anyFeedAnswered ? severityBars(open.map((i) => i.severity), 'Open by severity') : null,
     }
   },
 }

@@ -10,7 +10,7 @@
 // The ground rule from the rest of the app carries over: a number whose feed
 // has not answered is null, not zero, and a score whose inputs are partly
 // unmeasurable says so rather than flattering itself.
-import { rowsOf, popOf } from './useDashboardFeeds'
+import { rowsOf, popOf, answered } from './useDashboardFeeds'
 import { severityOf, sevRank, userOf, summaryOf, allViolationRows, VIOLATION_FEED_IDS } from './findings'
 import { COVERAGE_FEEDS } from './dashboards'
 import { estateOf } from './betaRollup'
@@ -32,7 +32,7 @@ export const DASH_FEEDS = [...new Set([
 // Deduped: the three ids share one endpoint and one bitmask, so a plain concat
 // would count every incident three times.
 const violationRows = (r) => allViolationRows(r, rowsOf)
-const anyViolationFeed = (r) => VIOLATION_FEED_IDS.some((id) => r[id])
+const anyViolationFeed = (r) => VIOLATION_FEED_IDS.some((id) => answered(r[id]))
 
 /* ------------------------------- exposure ------------------------------- */
 
@@ -95,7 +95,7 @@ export function sensitiveExposures(results, limit = 4) {
 // the chip states the surface that saw it, which is a real distinction:
 // an OAuth grant reaches corporate data, browser traffic does not.
 export function ungovernedApps(results, { sanctions, apps }, limit = 5) {
-  if (!results['shadow-ai-top-apps']) return null
+  if (!answered(results['shadow-ai-top-apps'])) return null
   const estate = estateOf(results, sanctions, apps)
   const top = rowsOf(results['shadow-ai-top-apps'])
   const grants = rowsOf(results['cloud-ai-platform']).filter((g) => g.isAIService)
@@ -225,14 +225,14 @@ export function postureScore(results, { ungovernedPct, exposureStats }) {
     parts.push({ id: 'people', label: 'People exposed', points: null, max: 15 })
   }
 
-  if (results['mcp-tools'] && tools.length) {
+  if (answered(results['mcp-tools']) && tools.length) {
     const unrouted = tools.filter((t) => t.routeThroughACC === false).length
     parts.push({ id: 'mcp', label: `MCP tools bypassing the gateway (${unrouted} of ${tools.length})`, points: Math.round(10 * (unrouted / tools.length)), max: 10 })
   } else {
     parts.push({ id: 'mcp', label: 'MCP tools bypassing the gateway', points: null, max: 10 })
   }
 
-  if (results['users']) {
+  if (answered(results['users'])) {
     const former = users.filter((u) => u.isActive === false).length
     parts.push({ id: 'identity', label: `Deactivated accounts still listed (${former})`, points: Math.min(15, 5 * former), max: 15 })
   } else {
@@ -260,7 +260,7 @@ export function postureScore(results, { ungovernedPct, exposureStats }) {
 // way so the series stays comparable, and any metric whose feed did not answer
 // stays null rather than becoming a zero that later reads as improvement.
 export function postureMetrics(results, { coverage, totals, exp, posture, progress }) {
-  const count = (id, fn) => (results[id] ? fn() : null)
+  const count = (id, fn) => (answered(results[id]) ? fn() : null)
   const tools = rowsOf(results['mcp-tools'])
   return {
     score: posture?.score ?? null,
