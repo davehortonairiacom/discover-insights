@@ -59,9 +59,10 @@ function RollupWidget({ entry, metric }) {
 
       <div className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1 text-xs font-medium text-slate-600">
+          {/* The persona tip above documents these tiles, so the hint rides on
+              the label rather than adding a second icon. */}
+          <div className="flex items-center gap-1 text-xs font-medium text-slate-600" title={metric.hint || undefined}>
             {metric.label}
-            {metric.hint && <span title={metric.hint} className="cursor-help text-slate-300">ⓘ</span>}
           </div>
           <div className={`text-3xl font-semibold tabular-nums ${TONE[metric.tone] || 'text-slate-900'}`}>
             {metric.value ?? '—'}

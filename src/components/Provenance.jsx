@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { feedById } from '../lib/feeds'
 import { provenanceFor, componentProv } from '../lib/provenance'
@@ -157,6 +158,13 @@ export function TitleTip({ title }) {
   return <Tip entry={entry} />
 }
 
+// Lets a card suppress its own legacy hint glyph when the richer provenance tip
+// is going to render — so the two never sit side by side, and a card with no
+// provenance keeps the only tooltip it has.
+export function useHasTitleProvenance(title) {
+  return Boolean(useTitleProvenance(title))
+}
+
 // The inline trigger: an ⓘ beside a panel title that opens the provenance for
 // that one component.
 export function ProvenanceTip({ dashboardId, componentKey, align = 'right' }) {
@@ -164,13 +172,52 @@ export function ProvenanceTip({ dashboardId, componentKey, align = 'right' }) {
   return <Tip entry={entry} align={align} />
 }
 
+const POP_W = 352      // 22rem, matched to the panel width below
+const GAP = 8
+
+// The popover is portalled to document.body and positioned fixed.
+//
+// It used to be an absolutely-positioned child of the panel, which meant any
+// ancestor with overflow could clip it and any sibling with its own stacking
+// context could paint over it — the sidebar did exactly that. A portal takes it
+// out of both problems: nothing above it in the tree can clip or outrank it.
 function Tip({ entry, align = 'right' }) {
   const [open, setOpen] = useState(false)
-  const ref = useRef(null)
+  const [pos, setPos] = useState(null)
+  const btnRef = useRef(null)
+  const popRef = useRef(null)
+
+  // Anchor to the trigger, clamp inside the viewport, and flip above when there
+  // is no room below.
+  useEffect(() => {
+    if (!open) return undefined
+    const place = () => {
+      const btn = btnRef.current
+      if (!btn) return
+      const r = btn.getBoundingClientRect()
+      const h = popRef.current?.offsetHeight || 380
+      let left = align === 'right' ? r.right - POP_W : r.left
+      left = Math.max(GAP, Math.min(left, window.innerWidth - POP_W - GAP))
+      let top = r.bottom + GAP
+      if (top + h > window.innerHeight - GAP) top = Math.max(GAP, r.top - h - GAP)
+      setPos({ left, top })
+    }
+    place()
+    // `true` captures scrolls on any ancestor, not just the window.
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open, align, entry])
 
   useEffect(() => {
     if (!open) return undefined
-    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    const onDoc = (e) => {
+      if (btnRef.current?.contains(e.target) || popRef.current?.contains(e.target)) return
+      setOpen(false)
+    }
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
@@ -180,17 +227,19 @@ function Tip({ entry, align = 'right' }) {
   if (!entry) return null
 
   return (
-    <span ref={ref} className="relative inline-flex">
-      <button type="button" onClick={() => setOpen((v) => !v)}
+    <>
+      <button ref={btnRef} type="button" onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={`Where "${entry.name}" comes from`}
         title={`${entry.name} — reads ${entry.reads?.map((r) => r.feed).join(', ') || 'no feed'}. Click for fields and joins.`}
-        className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${open ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400 hover:bg-indigo-100 hover:text-indigo-700'}`}>
+        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${open ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400 hover:bg-indigo-100 hover:text-indigo-700'}`}>
         i
       </button>
-      {open && (
-        <div role="dialog" aria-label={`Provenance for ${entry.name}`}
-          className={`absolute top-6 z-40 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl ${align === 'right' ? 'right-0' : 'left-0'}`}>
+
+      {open && pos && createPortal(
+        <div ref={popRef} role="dialog" aria-label={`Provenance for ${entry.name}`}
+          style={{ position: 'fixed', left: pos.left, top: pos.top, width: POP_W, zIndex: 100 }}
+          className="max-h-[80vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xl ring-1 ring-slate-900/5">
           <div className="mb-2 flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
             <span className="text-xs font-semibold text-slate-800">{entry.name}</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close"
@@ -198,12 +247,11 @@ function Tip({ entry, align = 'right' }) {
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
             </button>
           </div>
-          <div className="max-h-[26rem] overflow-y-auto pr-0.5">
-            <Body entry={entry} />
-          </div>
-        </div>
+          <Body entry={entry} />
+        </div>,
+        document.body,
       )}
-    </span>
+    </>
   )
 }
 
