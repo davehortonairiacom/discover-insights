@@ -729,8 +729,8 @@ export const PROVENANCE = {
         what: 'How an unconfirmed violation row is turned into a usable record.',
         reads: [
           { feed: 'dlp-violations', fields: ['severity|severityLevel|riskLevel|risk', 'policyName|ruleName|violationType|title|name|reason|description', 'timestamp|createdAt|occurredAt|detectedAt|startTime', 'userEmail|userIdentifier|userName|email|user', 'dataTypes|dataType|detectedEntities|entities|infoTypes|classifications', 'action|actionTaken|outcome|disposition|enforcementAction'] },
-          { feed: 'security-violations', fields: ['(same candidate keys)'] },
-          { feed: 'responsible-ai-violations', fields: ['(same candidate keys)'] },
+          { feed: 'security-violations', fields: ['severity|severityLevel|riskLevel|risk', 'timestamp|createdAt|occurredAt|detectedAt|startTime', 'userEmail|userIdentifier|userName|email|user'] },
+          { feed: 'responsible-ai-violations', fields: ['severity|severityLevel|riskLevel|risk', 'timestamp|createdAt|occurredAt|detectedAt|startTime', 'userEmail|userIdentifier|userName|email|user'] },
         ],
         derivation: 'For each aspect the first non-empty candidate key wins. A missing severity defaults to High for DLP and security rows, Medium for responsible-AI. A missing user falls back to any email-shaped string on the row.',
         joins: [J.violationToUser('all three violation feeds')],
@@ -745,7 +745,7 @@ export const PROVENANCE = {
       },
       {
         key: 'kpi-critical-high', name: 'Critical / High',
-        reads: [{ feed: 'dlp-violations', fields: ['severity (candidate keys)'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['severity|severityLevel|riskLevel|risk'] }],
         derivation: 'Violations ranking Critical or High.',
         joins: [],
         caveats: [C.violationTriple, 'Rows with no severity field default to High and are counted here.'],
@@ -759,7 +759,7 @@ export const PROVENANCE = {
       },
       {
         key: 'kpi-identities-implicated', name: 'Identities implicated',
-        reads: [{ feed: 'dlp-violations', fields: ['user (candidate keys, else email regex)'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['userEmail|userIdentifier|userName|email|user'] }],
         derivation: 'Distinct identities named on a violation.',
         joins: [J.violationToUser('all three violation feeds')],
         caveats: ['Any email-shaped string anywhere on the row counts as an identity, including one in free text.'],
@@ -773,21 +773,21 @@ export const PROVENANCE = {
       },
       {
         key: 'panel-violations-14d', name: 'Violations, last 14 days',
-        reads: [{ feed: 'dlp-violations', fields: ['timestamp (candidate keys)'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['timestamp|createdAt|occurredAt|detectedAt|startTime'] }],
         derivation: 'Fourteen day buckets stacked by violation kind.',
         joins: [],
         caveats: ['One page per feed, so days before the window edge read as zero here — not as calm.', 'Bucket keys are UTC dates while labels are local, so a row near midnight can land in the neighbouring bar.'],
       },
       {
         key: 'panel-severity-outcome', name: 'Severity & outcome',
-        reads: [{ feed: 'dlp-violations', fields: ['severity (candidate keys)', 'outcome (candidate keys)'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['severity|severityLevel|riskLevel|risk', 'action|actionTaken|outcome|disposition|enforcementAction'] }],
         derivation: 'Donut over the fixed set Critical / High / Medium / Low; three outcome bars for Blocked / Redacted / Alerted.',
         joins: [],
         caveats: ['A severity outside those four is absent from the ring but still inside the centre total, so the ring will not sum to the number in the middle.', 'An outcome outside those three regexes is counted in the denominator but shown in no bar.'],
       },
       {
         key: 'panel-data-types', name: 'Data types detected',
-        reads: [{ feed: 'dlp-violations', fields: ['dataTypes (candidate keys)'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['dataTypes|dataType|detectedEntities|entities|infoTypes|classifications'] }],
         derivation: 'Frequency of each detected data type across all violations, top 8.',
         joins: [],
         caveats: ['The sub-line says “what the DLP engine saw”, but the map is built from all three kinds.', 'Rows naming no recognisable type are reported as unclassified rather than zero.'],
@@ -803,9 +803,9 @@ export const PROVENANCE = {
         key: 'panel-recent-violations', name: 'Recent violations',
         what: 'The newest violations, in order, each opening its full record.',
         reads: [
-          { feed: 'dlp-violations', fields: ['(all candidate keys — severity, title, when, user, dataTypes, outcome)'] },
-          { feed: 'security-violations', fields: ['(same candidate keys)'] },
-          { feed: 'responsible-ai-violations', fields: ['(same candidate keys)'] },
+          { feed: 'dlp-violations', fields: ['severity|severityLevel|riskLevel|risk', 'policyName|ruleName|violationType|title|name|reason|description', 'timestamp|createdAt|occurredAt|detectedAt|startTime', 'userEmail|userIdentifier|userName|email|user', 'dataTypes|dataType|detectedEntities|entities|infoTypes|classifications', 'action|actionTaken|outcome|disposition|enforcementAction'] },
+          { feed: 'security-violations', fields: ['severity|severityLevel|riskLevel|risk', 'timestamp|createdAt|occurredAt|detectedAt|startTime', 'userEmail|userIdentifier|userName|email|user'] },
+          { feed: 'responsible-ai-violations', fields: ['severity|severityLevel|riskLevel|risk', 'timestamp|createdAt|occurredAt|detectedAt|startTime', 'userEmail|userIdentifier|userName|email|user'] },
         ],
         derivation: 'All normalised violations sorted newest first, capped at 12 with the remainder counted.',
         joins: [J.appToViolation('the violation feeds'), J.violationToUser('the violation feeds')],
@@ -813,7 +813,7 @@ export const PROVENANCE = {
       },
       {
         key: 'panel-top-identities', name: 'Top implicated identities',
-        reads: [{ feed: 'dlp-violations', fields: ['user', 'severity', 'dataTypes'] }, { feed: 'users', fields: ['email', 'firstName', 'lastName'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['userEmail|userIdentifier|userName|email|user', 'severity|severityLevel|riskLevel|risk', 'dataTypes|dataType|detectedEntities|entities|infoTypes|classifications'] }, { feed: 'users', fields: ['email', 'firstName', 'lastName'] }],
         derivation: 'Per identity, total violations, worst severity and deduplicated data types; top 8.',
         joins: [J.violationToUser('the violation feeds'), J.userToDirectory('violation user')],
         caveats: [C.page() + ' So most identities will not resolve to a name.', 'Worst severity floors at Low even for rows with no severity field.'],
@@ -1037,7 +1037,7 @@ export const PROVENANCE = {
       },
       {
         key: 'panel-open-by-severity', name: 'Open by severity',
-        reads: [{ feed: 'dlp-violations', fields: ['severity (candidate keys)'] }],
+        reads: [{ feed: 'dlp-violations', fields: ['severity|severityLevel|riskLevel|risk'] }],
         derivation: 'Open items bucketed Critical / High / Medium / Low.',
         joins: [],
         caveats: ['An item whose severity string is unrecognised lands in no bucket, so the segments can sum to less than the open count in the sub-title.'],
@@ -1045,7 +1045,7 @@ export const PROVENANCE = {
       {
         key: 'panel-age-of-open', name: 'Age of open items',
         reads: [
-          { feed: 'dlp-violations', fields: ['timestamp (candidate keys)'] },
+          { feed: 'dlp-violations', fields: ['timestamp|createdAt|occurredAt|detectedAt|startTime'] },
           { feed: 'browser-events', fields: ['timestamp'] },
           { feed: 'users', fields: ['lastLogin'] },
           { feed: 'cloud-ai-platform', fields: ['occurredAt'] },

@@ -1246,8 +1246,8 @@ How an unconfirmed violation row is turned into a usable record.
 **Reads**
 
 - `dlp-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `policyName|ruleName|violationType|title|name|reason|description`, `timestamp|createdAt|occurredAt|detectedAt|startTime`, `userEmail|userIdentifier|userName|email|user`, `dataTypes|dataType|detectedEntities|entities|infoTypes|classifications`, `action|actionTaken|outcome|disposition|enforcementAction`
-- `security-violations` `documented` — `(same candidate keys)`
-- `responsible-ai-violations` `documented` — `(same candidate keys)`
+- `security-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `timestamp|createdAt|occurredAt|detectedAt|startTime`, `userEmail|userIdentifier|userName|email|user`
+- `responsible-ai-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `timestamp|createdAt|occurredAt|detectedAt|startTime`, `userEmail|userIdentifier|userName|email|user`
 
 **Rule.** For each aspect the first non-empty candidate key wins. A missing severity defaults to High for DLP and security rows, Medium for responsible-AI. A missing user falls back to any email-shaped string on the row.
 
@@ -1278,7 +1278,7 @@ How an unconfirmed violation row is turned into a usable record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `severity (candidate keys)`
+- `dlp-violations` `documented` — `severity|severityLevel|riskLevel|risk`
 
 **Rule.** Violations ranking Critical or High.
 
@@ -1303,7 +1303,7 @@ How an unconfirmed violation row is turned into a usable record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `user (candidate keys, else email regex)`
+- `dlp-violations` `documented` — `userEmail|userIdentifier|userName|email|user`
 
 **Rule.** Distinct identities named on a violation.
 
@@ -1338,7 +1338,7 @@ How an unconfirmed violation row is turned into a usable record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `timestamp (candidate keys)`
+- `dlp-violations` `documented` — `timestamp|createdAt|occurredAt|detectedAt|startTime`
 
 **Rule.** Fourteen day buckets stacked by violation kind.
 
@@ -1351,7 +1351,7 @@ How an unconfirmed violation row is turned into a usable record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `severity (candidate keys)`, `outcome (candidate keys)`
+- `dlp-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `action|actionTaken|outcome|disposition|enforcementAction`
 
 **Rule.** Donut over the fixed set Critical / High / Medium / Low; three outcome bars for Blocked / Redacted / Alerted.
 
@@ -1364,7 +1364,7 @@ How an unconfirmed violation row is turned into a usable record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `dataTypes (candidate keys)`
+- `dlp-violations` `documented` — `dataTypes|dataType|detectedEntities|entities|infoTypes|classifications`
 
 **Rule.** Frequency of each detected data type across all violations, top 8.
 
@@ -1396,9 +1396,9 @@ The newest violations, in order, each opening its full record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `(all candidate keys — severity, title, when, user, dataTypes, outcome)`
-- `security-violations` `documented` — `(same candidate keys)`
-- `responsible-ai-violations` `documented` — `(same candidate keys)`
+- `dlp-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `policyName|ruleName|violationType|title|name|reason|description`, `timestamp|createdAt|occurredAt|detectedAt|startTime`, `userEmail|userIdentifier|userName|email|user`, `dataTypes|dataType|detectedEntities|entities|infoTypes|classifications`, `action|actionTaken|outcome|disposition|enforcementAction`
+- `security-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `timestamp|createdAt|occurredAt|detectedAt|startTime`, `userEmail|userIdentifier|userName|email|user`
+- `responsible-ai-violations` `documented` — `severity|severityLevel|riskLevel|risk`, `timestamp|createdAt|occurredAt|detectedAt|startTime`, `userEmail|userIdentifier|userName|email|user`
 
 **Rule.** All normalised violations sorted newest first, capped at 12 with the remainder counted.
 
@@ -1417,7 +1417,7 @@ The newest violations, in order, each opening its full record.
 
 **Reads**
 
-- `dlp-violations` `documented` — `user`, `severity`, `dataTypes`
+- `dlp-violations` `documented` — `userEmail|userIdentifier|userName|email|user`, `severity|severityLevel|riskLevel|risk`, `dataTypes|dataType|detectedEntities|entities|infoTypes|classifications`
 - `users` `live` — `email`, `firstName`, `lastName`
 
 **Rule.** Per identity, total violations, worst severity and deduplicated data types; top 8.
@@ -1876,7 +1876,7 @@ Ten kinds of actionable finding, each from a named feed.
 
 **Reads**
 
-- `dlp-violations` `documented` — `severity (candidate keys)`
+- `dlp-violations` `documented` — `severity|severityLevel|riskLevel|risk`
 
 **Rule.** Open items bucketed Critical / High / Medium / Low.
 
@@ -1888,7 +1888,7 @@ Ten kinds of actionable finding, each from a named feed.
 
 **Reads**
 
-- `dlp-violations` `documented` — `timestamp (candidate keys)`
+- `dlp-violations` `documented` — `timestamp|createdAt|occurredAt|detectedAt|startTime`
 - `browser-events` `live` — `timestamp`
 - `users` `live` — `lastLogin`
 - `cloud-ai-platform` `live` — `occurredAt`

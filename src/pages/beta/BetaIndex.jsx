@@ -11,7 +11,8 @@ import { useDashboardFeeds, rowsOf } from '../../lib/useDashboardFeeds'
 import { useSanctions } from '../../lib/sanctions'
 import { useRemediation } from '../../lib/remediation'
 import { ROLLUP_FEEDS, rollupMetric } from '../../lib/betaRollup'
-import { ROLLUP_MIRRORS } from '../../lib/provenance'
+import { ROLLUP_MIRRORS, provenanceFor } from '../../lib/provenance'
+import { verifyDashboard } from '../../lib/verify'
 
 const nf = new Intl.NumberFormat()
 const TONE = { bad: 'text-red-600', warn: 'text-amber-600', ok: 'text-emerald-600' }
@@ -137,6 +138,31 @@ export default function BetaIndex() {
     values: Object.fromEntries(STATUS.map((s) => [s.key, b.widgets.filter((w) => w.status === s.key).length])),
   }))
 
+  // ---- The measured counterpart. Where the band above is the catalog's claim
+  // about itself, this is what the run observed: for every field a component
+  // says it reads, was that field actually on the rows that came back?
+  const VERIFY_SEGMENTS = [
+    { key: 'verified', label: 'Fields verified', color: '#10b981' },
+    { key: 'partial', label: 'Partly present', color: '#f59e0b' },
+    { key: 'fields-missing', label: 'Field absent', color: '#ef4444' },
+    { key: 'unavailable', label: 'No response', color: '#cbd5e1' },
+  ]
+  const verifiedBoards = BETA.map((b) => {
+    const v = verifyDashboard(provenanceFor(b.id), results)
+    return {
+      key: b.id,
+      label: b.name,
+      pct: v?.pct ?? null,
+      values: Object.fromEntries(VERIFY_SEGMENTS.map((seg) => [seg.key, v?.tally?.[seg.key] || 0])),
+    }
+  })
+  const verifyTotals = VERIFY_SEGMENTS.map((seg) => ({
+    key: seg.key, label: seg.label, color: seg.color,
+    value: verifiedBoards.reduce((n, b) => n + b.values[seg.key], 0),
+  }))
+  const verifyChecked = verifyTotals.reduce((n, t) => n + t.value, 0)
+  const verifyOk = verifyTotals[0].value
+
   const readyBoards = BETA.filter((b) => betaReadiness(b) === 'ready').length
   const allFeeds = [...new Set(BETA.flatMap((b) => b.feeds))]
   const liveFeeds = allFeeds.filter((id) => feedById(id)?.verified === 'live').length
@@ -212,8 +238,9 @@ export default function BetaIndex() {
         </Panel>
       </div>
 
-      {/* ---------------- Coverage per dashboard ---------------- */}
-      <Panel className="mb-4" title="Rebuild coverage by dashboard"
+      {/* ---------------- Declared coverage, then measured ---------------- */}
+      <div className="mb-4 grid gap-3 2xl:grid-cols-2">
+      <Panel title="Rebuild coverage by dashboard"
         sub="Bar length is how many widgets each screen carries; click a row to filter the mapping below."
         right={(
           <div className="flex flex-wrap items-center gap-3">
@@ -228,6 +255,36 @@ export default function BetaIndex() {
           <StackedBars items={boards} segments={STATUS} onRow={setBoard} activeKey={board} labelWidth="w-48" />
         </div>
       </Panel>
+
+      <Panel title="Field checks against this run"
+        sub={verifyChecked
+          ? `${verifyOk} of ${verifyChecked} components had every declared field present on the rows that came back.`
+          : 'Nothing loaded yet — run the feeds to check the model against real responses.'}
+        right={(
+          <div className="flex flex-wrap items-center gap-3">
+            {verifyTotals.map((t) => (
+              <span key={t.key} className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span className="h-2 w-2 rounded-sm" style={{ background: t.color }} />{t.label}
+              </span>
+            ))}
+          </div>
+        )}>
+        {!verifyChecked ? (
+          <div className="py-10 text-center text-sm text-slate-400">No responses to verify against.</div>
+        ) : (
+          <>
+            <div className="mt-3">
+              <StackedBars items={verifiedBoards} segments={VERIFY_SEGMENTS} onRow={setBoard} activeKey={board} labelWidth="w-48" />
+            </div>
+            <p className="mt-2 text-[10px] text-amber-700">
+              This measures the provenance model, not the rebuild: it asks whether each field a panel says it reads
+              actually arrived. It cannot judge a declared gap — “no feed carries a sanction state” is a conclusion
+              about the whole catalog, not a failed field lookup, so no API can confirm it.
+            </p>
+          </>
+        )}
+      </Panel>
+      </div>
 
       {/* ---------------- Persona roll-up ---------------- */}
       {PERSONAS.map((p) => {

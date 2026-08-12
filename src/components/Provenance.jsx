@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { feedById } from '../lib/feeds'
 import { provenanceFor, componentProv } from '../lib/provenance'
+import { verifyRead, verifyFeedClaim, FIELD_STATE } from '../lib/verify'
 
 // Where a number came from, shown next to the number.
 //
@@ -20,9 +21,24 @@ const verifiedMeta = (v) => VERIFIED[v] || { label: v ? String(v) : 'no endpoint
 
 // One feed, its fields, and whether Airia's response for it has actually been
 // confirmed against a tenant.
-function FeedRow({ read }) {
+// One feed, its fields, and — where a response is in hand — what that response
+// actually contained. The declared `verified` flag is a claim; the badge beside
+// it is the observation, and a disagreement is called out rather than smoothed.
+function FeedRow({ read, results }) {
   const feed = feedById(read.feed)
   const meta = verifiedMeta(feed?.verified)
+  const seen = results ? verifyRead(read, results) : null
+  const claim = feed && results ? verifyFeedClaim(feed, results) : null
+  const byField = new Map((seen?.fields || []).map((f) => [f.field, f]))
+
+  const OBSERVED = {
+    ok: { label: 'answered', cls: 'text-emerald-700' },
+    empty: { label: 'answered, 0 rows', cls: 'text-amber-700' },
+    error: { label: 'request failed', cls: 'text-red-700' },
+    'not-loaded': { label: 'not requested this run', cls: 'text-slate-400' },
+  }
+  const obs = seen ? OBSERVED[seen.feedState] : null
+
   return (
     <li className="border-b border-slate-100 pb-2 last:border-0 last:pb-0">
       <div className="flex flex-wrap items-baseline gap-1.5">
@@ -34,11 +50,42 @@ function FeedRow({ read }) {
         <span className={`rounded px-1 py-px text-[9px] font-bold uppercase tracking-wide ring-1 ${meta.cls}`}>{meta.label}</span>
         {feed?.path && <code className="text-[10px] text-slate-400">{feed.method || 'GET'} {feed.path}</code>}
       </div>
+
+      {obs && (
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 text-[10px]">
+          <span className={obs.cls}>{obs.label}</span>
+          {seen.feedState === 'ok' && (
+            <span className="text-slate-400">
+              {seen.rows.toLocaleString()} rows{seen.total != null ? ` of ${seen.total.toLocaleString()} reported` : ''}
+            </span>
+          )}
+          {seen.demo && <span className="rounded bg-amber-50 px-1 text-[9px] font-bold uppercase text-amber-700">fabricated</span>}
+          {claim && claim.agrees === false && (
+            <span className="rounded bg-red-50 px-1 text-[9px] font-bold uppercase text-red-700"
+              title={`The catalog declares this feed ${claim.declared}, but this run observed ${claim.observed}.`}>
+              catalog says {claim.declared}
+            </span>
+          )}
+        </div>
+      )}
+
       {read.fields?.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {read.fields.map((f) => (
-            <code key={f} className="rounded bg-slate-100 px-1 py-px text-[10px] text-slate-600">{f}</code>
-          ))}
+          {read.fields.map((f) => {
+            const v = byField.get(f)
+            const st = v ? FIELD_STATE[v.state] : null
+            return (
+              <span key={f} className="inline-flex items-center gap-0.5">
+                <code className="rounded bg-slate-100 px-1 py-px text-[10px] text-slate-600">{f}</code>
+                {st && (
+                  <span className={`rounded px-1 text-[9px] font-bold ring-1 ${st.cls}`}
+                    title={`${v.matched && v.matched !== f ? `matched \`${v.matched}\` — ` : ''}${v.why}`}>
+                    {st.label}
+                  </span>
+                )}
+              </span>
+            )
+          })}
         </div>
       )}
       {read.note && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">{read.note}</p>}
@@ -46,7 +93,7 @@ function FeedRow({ read }) {
   )
 }
 
-function Body({ entry }) {
+function Body({ entry, results }) {
   return (
     <div className="flex flex-col gap-2.5">
       {entry.what && <p className="text-[11px] leading-relaxed text-slate-600">{entry.what}</p>}
@@ -55,7 +102,7 @@ function Body({ entry }) {
         <div>
           <div className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Reads</div>
           <ul className="flex flex-col gap-2">
-            {entry.reads.map((r) => <FeedRow key={r.feed} read={r} />)}
+            {entry.reads.map((r) => <FeedRow key={r.feed} read={r} results={results} />)}
           </ul>
         </div>
       )}
@@ -153,11 +200,14 @@ function Body({ entry }) {
 // Panel and Kpi can find their own provenance by the title they already render
 // — no per-panel wiring, and a panel added later is documented the moment its
 // name exists in the model.
-const DashboardContext = createContext(null)
+const DashboardContext = createContext({ dashboardId: null, results: null })
 
-export const ProvenanceProvider = ({ dashboardId, children }) => (
-  <DashboardContext.Provider value={dashboardId}>{children}</DashboardContext.Provider>
+export const ProvenanceProvider = ({ dashboardId, results, children }) => (
+  <DashboardContext.Provider value={{ dashboardId, results }}>{children}</DashboardContext.Provider>
 )
+
+// The responses this run actually loaded, so a tip can verify its own claims.
+const useResults = () => useContext(DashboardContext).results
 
 // Titles on screen often carry a live count — "Governance ladder · 26 apps",
 // "Findings · 12". The model stores the stable name, so the suffix is stripped
@@ -165,7 +215,7 @@ export const ProvenanceProvider = ({ dashboardId, children }) => (
 const normTitle = (s) => String(s || '').split('·')[0].replace(/\s+/g, ' ').trim().toLowerCase()
 
 function useTitleProvenance(title) {
-  const dashboardId = useContext(DashboardContext)
+  const { dashboardId } = useContext(DashboardContext)
   if (!dashboardId || !title) return null
   const doc = provenanceFor(dashboardId)
   if (!doc) return null
@@ -207,6 +257,7 @@ const GAP = 8
 // context could paint over it — the sidebar did exactly that. A portal takes it
 // out of both problems: nothing above it in the tree can clip or outrank it.
 function Tip({ entry, align = 'right' }) {
+  const results = useResults()
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState(null)
   const btnRef = useRef(null)
@@ -275,7 +326,7 @@ function Tip({ entry, align = 'right' }) {
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
             </button>
           </div>
-          <Body entry={entry} />
+          <Body entry={entry} results={results} />
         </div>,
         document.body,
       )}
@@ -286,7 +337,8 @@ function Tip({ entry, align = 'right' }) {
 // The whole-dashboard methodology, rendered from the same model. Injected by
 // BetaShell so every beta dashboard documents itself even where an inline ⓘ has
 // not been wired to a particular panel.
-export function ProvenanceSection({ dashboardId }) {
+export function ProvenanceSection({ dashboardId, results }) {
+  const sectionResults = results
   const doc = provenanceFor(dashboardId)
   const [open, setOpen] = useState(false)
   if (!doc) return null
@@ -316,7 +368,7 @@ export function ProvenanceSection({ dashboardId }) {
             {doc.components.map((c) => (
               <div key={c.key} className="rounded-lg border border-slate-200 p-3">
                 <div className="mb-2 text-xs font-semibold text-slate-800">{c.name}</div>
-                <Body entry={c} />
+                <Body entry={c} results={sectionResults} />
               </div>
             ))}
           </div>

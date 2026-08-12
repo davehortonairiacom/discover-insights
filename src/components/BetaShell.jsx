@@ -74,11 +74,11 @@ export default function BetaShell({ betaId, provenanceId, title, subtitle, hook,
       )}
 
       {/* Panels and KPIs inside find their own provenance from this id. */}
-      <ProvenanceProvider dashboardId={provId}>{children}</ProvenanceProvider>
+      <ProvenanceProvider dashboardId={provId} results={hook.results}>{children}</ProvenanceProvider>
 
       {/* Every beta dashboard documents itself, from the same model that renders
           the ⓘ beside each panel. */}
-      <ProvenanceSection dashboardId={provId} />
+      <ProvenanceSection dashboardId={provId} results={hook.results} />
 
       <p className="mt-4 text-[11px] text-slate-400">
         {demo
