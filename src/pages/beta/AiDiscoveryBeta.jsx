@@ -6,7 +6,7 @@ import { GapNote, Panel } from '../../components/DashShell'
 import { Sparkline, MiniBars, Ring, RingLegend, VBars, HBars } from '../../components/charts'
 import { useDashboardFeeds, rowsOf, popOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { useAppActions, clearActions, overrideCount } from '../../lib/appActions'
-import { rowMentions, allViolationRows, VIOLATION_FEED_IDS } from '../../lib/findings'
+import { rowMentions, allViolationRows, violationsAvailable } from '../../lib/findings'
 import { appRisk, violationBuckets, RISK_BANDS } from '../../lib/appRisk'
 
 const nf = new Intl.NumberFormat()
@@ -76,8 +76,15 @@ function dailySeries(stamps) {
   // Walk backwards from the newest day, so a window longer than the cap keeps the
   // RECENT end. Walking forwards kept the oldest 90 days, and callers that take
   // the last 14 entries as "the last 14 days" then plotted months-old data.
+  //
+  // The anchor is clamped to today, because either end of an unclamped walk is
+  // hostage to a single bad timestamp: one row stamped next year would define the
+  // window and push every real event outside it, exactly as one ancient row used
+  // to when the walk ran forwards.
+  const today = new Date().toISOString().slice(0, 10)
+  const newest = days[days.length - 1] > today ? today : days[days.length - 1]
   const out = []
-  const cursor = new Date(`${days[days.length - 1]}T00:00:00Z`)
+  const cursor = new Date(`${newest}T00:00:00Z`)
   const first = new Date(`${days[0]}T00:00:00Z`)
   while (cursor >= first && out.length < 90) {
     out.unshift(cursor.toISOString().slice(0, 10))
@@ -125,9 +132,12 @@ export default function AiDiscoveryBeta() {
     }
     // One deduped set per app across all three violation ids — they are one
     // endpoint, so counting each id separately deducted for the same row twice.
-    const anyViolationFeed = VIOLATION_FEED_IDS.some((id) => feedAnswered(results[id]))
-    const violationsFor = (app, domain) => (anyViolationFeed
-      ? allViolationRows(results, rowsOf).filter((r) => rowMentions(r, app, domain))
+    // Deduped once for the whole run, not once per app — and only when every
+    // violation feed answered, so a single failed feed cannot turn its bucket
+    // into a confident zero.
+    const violationRows = violationsAvailable(results, feedAnswered) ? allViolationRows(results, rowsOf) : null
+    const violationsFor = (app, domain) => (violationRows
+      ? violationRows.filter((r) => rowMentions(r, app, domain))
       : null)
 
     return topApps.map((a) => {

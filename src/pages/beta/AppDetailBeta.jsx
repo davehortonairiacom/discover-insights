@@ -7,7 +7,7 @@ import McpSheet, { callsForTool, callFailed } from '../../components/McpSheet'
 import { Panel, GapNote } from '../../components/DashShell'
 import { useDashboardFeeds, rowsOf, daysSince, answered as feedAnswered } from '../../lib/useDashboardFeeds'
 import { useAppActions, setAction, actionFor, clearActions, overrideCount } from '../../lib/appActions'
-import { rowMentions, whenOf, severityOf, summaryOf, sevChip, allViolationRows, kindOf, FEED_FOR_KIND, DEFAULT_SEV_FOR_KIND } from '../../lib/findings'
+import { rowMentions, whenOf, severityOf, summaryOf, sevChip, allViolationRows, violationsAvailable, kindOf, FEED_FOR_KIND, DEFAULT_SEV_FOR_KIND } from '../../lib/findings'
 import { appRisk, violationBuckets } from '../../lib/appRisk'
 import { useSanctions, sanctionFor } from '../../lib/sanctions'
 import { airiaFetch } from '../../lib/airia'
@@ -85,7 +85,10 @@ export default function AppDetailBeta() {
   // number this page explains. ----
   // The three violation ids are one endpoint, so `dlp` and `sec` hold the same
   // rows. Deduplicate before scoring or a single finding is deducted twice.
-  const matchedViolations = (dlp || sec || rai)
+  // Every violation feed must have answered, not just one of them: the deduped
+  // set spans all three ids, so a partial answer would count what came back and
+  // print `0` for the buckets whose feed failed.
+  const matchedViolations = violationsAvailable(results, feedAnswered)
     ? allViolationRows(results, rowsOf).filter((r) => rowMentions(r, app, domain))
     : null
   const { score, deductions, flagged } = appRisk({

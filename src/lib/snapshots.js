@@ -59,25 +59,24 @@ export function recordSnapshot(mode, metrics, { force = false } = {}) {
   const at = new Date().toISOString()
   const entry = { at, auto: !force, ...metrics }
 
-  if (force) {
-    store[bucket] = [...list, entry].slice(-LIMIT)
-    write(store)
-    return true
-  }
-
+  // Superseding DROPS the old reading and appends the new one, rather than
+  // writing over its slot. Replacing in place kept the old array position while
+  // giving it a new timestamp, so a manual reading recorded in between ended up
+  // sitting after it — and every reader here is positional (latestOf, previousOf,
+  // baselineOf, the chart), so the newest reading read as the older one and the
+  // sign of every delta flipped.
+  //
+  // `s.auto === true`, not `!== false`: a reading written before this field
+  // existed has no `auto` key and may have been a manual one. Dropping is
+  // destructive, so only do it to a reading positively known to be automatic.
   const today = dayOf(at)
-  // `=== true`, not `!== false`: a reading written before this field existed has
-  // no `auto` key, and it may have been a manual one. Superseding is destructive,
-  // so only do it to a reading we positively know was automatic.
-  const idx = list.findIndex((s) => dayOf(s.at) === today && s.auto === true)
-  if (idx >= 0) {
-    // Same day, already have an automatic reading — supersede it.
-    const next = [...list]
-    next[idx] = entry
-    store[bucket] = next
-  } else {
-    store[bucket] = [...list, entry].slice(-LIMIT)
-  }
+  const keep = force ? list : list.filter((s) => !(dayOf(s.at) === today && s.auto === true))
+
+  // Sorted on write, so "array order is chronological" is guaranteed rather than
+  // assumed — it also survives a clock adjustment and any seeded history.
+  store[bucket] = [...keep, entry]
+    .sort((a, b) => (String(a.at) < String(b.at) ? -1 : String(a.at) > String(b.at) ? 1 : 0))
+    .slice(-LIMIT)
   write(store)
   return true
 }

@@ -47,6 +47,18 @@ export function allViolationRows(results, rowsOf) {
   return out
 }
 
+// Can the violation counts be stated at all?
+//
+// The deduped set spans all three ids, so ONE surviving feed is not enough: the
+// rows that came back would be counted and the buckets belonging to the failed
+// feeds would print a confident `0`. Since the three ids are one endpoint, a
+// partial answer is not a partial picture, it is an unknown one — so require
+// every violation feed that was actually requested to have answered.
+export function violationsAvailable(results, answered) {
+  const asked = VIOLATION_FEED_IDS.filter((id) => results?.[id] != null)
+  return asked.length > 0 && asked.every((id) => answered(results[id]))
+}
+
 // Which category is this violation? Because the three ids are one endpoint, the
 // answer has to come from the row itself — labelling by "which id returned it"
 // lists every finding three times under three different names on a live tenant.

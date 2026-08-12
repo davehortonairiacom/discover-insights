@@ -19,6 +19,7 @@ export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {
   const [extras, setExtras] = useState(null)
   const [running, setRunning] = useState(false)
   const [ranAt, setRanAt] = useState(null)
+  const [complete, setComplete] = useState(false)
   const abortRef = useRef(null)
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -28,20 +29,30 @@ export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {
     if (demo) {
       const seeded = {}
       for (const f of feeds) { const r = demoResult(f.id); if (r) seeded[f.id] = r }
-      setResults(seeded); setExtras(null); setRanAt(new Date())
+      setResults(seeded); setExtras(null); setRanAt(new Date()); setComplete(true)
       return
     }
-    if (running) { abortRef.current?.abort(); setRunning(false); return }
+    // Stop. `complete` goes false here as well as `running`: the partial results
+    // stay on screen deliberately, but they are not a finished reading and must
+    // not be recorded as one.
+    if (running) { abortRef.current?.abort(); setRunning(false); setComplete(false); return }
     const ctrl = new AbortController()
     abortRef.current = ctrl
-    setResults({}); setExtras(null); setRunning(true)
+    setResults({}); setExtras(null); setRunning(true); setComplete(false)
     try {
       const jobs = [
         loadAllFeeds(feeds, { signal: ctrl.signal, includeRows: true, onResult: (id, r) => setResults((p) => ({ ...p, [id]: r })) }),
       ]
       if (extra) jobs.push(extra(ctrl.signal).then(setExtras).catch(() => setExtras(null)))
       await Promise.all(jobs)
-      setRanAt(new Date())
+      // Only a run that was neither cancelled nor superseded may declare itself
+      // finished. loadAllFeeds RESOLVES on abort rather than throwing, so without
+      // this the aborted run walks straight past the await and sets complete back
+      // to true over its own partial results — undoing the Stop above it and
+      // recording a half-loaded reading.
+      if (!ctrl.signal.aborted && abortRef.current === ctrl) {
+        setRanAt(new Date()); setComplete(true)
+      }
     } finally { setRunning(false) }
   }
 
@@ -51,16 +62,16 @@ export function useDashboardFeeds(feedIds, { extra, allowDemo } = {}) {
   useEffect(() => {
     if (demo) run()
     else if (connected) run()
-    else { setResults({}); setExtras(null); setRanAt(null) }
+    else { setResults({}); setExtras(null); setRanAt(null); setComplete(false) }
   }, [connected, demo])
 
   const done = Object.values(results).filter((r) => r.status === 'ok' || r.status === 'error')
-  // Has a run FINISHED? Anything recording a reading needs this, and counting
-  // `done` against `feeds` is the wrong test: in demo mode only feeds with a
-  // fixture ever land in `results`, so that count never reaches `feeds.length`.
-  // `ranAt` is the honest signal — set after Promise.all in the live path and
-  // straight away in the demo path, and left unset when a run throws.
-  const complete = !running && ranAt != null
+  // `complete` is state set by run() itself, not a value derived here. Anything
+  // recording a reading needs "did a run FINISH", and every derivation of that
+  // is wrong somewhere: `done.length === feeds.length` never holds in demo mode,
+  // because only feeds with a fixture ever land in `results`; and `ranAt != null`
+  // is still true from the previous run the moment Stop is pressed, so an
+  // aborted run looked finished over half-loaded results.
   return { connected, demo, feeds, results, extras, running, ranAt, run, done, complete }
 }
 
