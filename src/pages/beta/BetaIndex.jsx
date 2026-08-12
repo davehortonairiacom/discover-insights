@@ -4,6 +4,7 @@ import BetaShell from '../../components/BetaShell'
 import { domainsFromEvents, appDomain } from '../../components/AppIcon'
 import { Panel } from '../../components/DashShell'
 import { Ring, RingLegend, HBars, StackedBars } from '../../components/charts'
+import { ProvenanceTip } from '../../components/Provenance'
 import { BETA, PERSONAS, betaByPersona, betaReadiness } from '../../lib/insightsBeta'
 import { feedById } from '../../lib/feeds'
 import { useDashboardFeeds, rowsOf } from '../../lib/useDashboardFeeds'
@@ -147,7 +148,7 @@ export default function BetaIndex() {
     .filter(Boolean).join(' · ')
 
   return (
-    <BetaShell hook={hook} backTo={null}
+    <BetaShell hook={hook} backTo={null} provenanceId="beta-index"
       title="Insights Beta"
       subtitle="Dashboards derived from Reco's AI-governance screens, rebuilt on the Airia feeds in the catalog. The band below is how much of their surface this rebuild covers; every chart on it filters the mapping at the foot of the page.">
 
@@ -230,6 +231,9 @@ export default function BetaIndex() {
           <section key={p.id} className="mb-6">
             <div className="mb-2 flex flex-wrap items-baseline gap-2">
               <h2 className="text-sm font-semibold text-slate-800">{p.name}</h2>
+              {/* The tiles are links rather than Panels, so they cannot resolve a
+                  tip from a title — they all share one provenance entry. */}
+              <ProvenanceTip dashboardId="beta-index" componentKey="persona-rollup" align="left" />
               <span className="text-xs text-slate-400">{p.blurb}</span>
             </div>
             {items.length === 0 ? (

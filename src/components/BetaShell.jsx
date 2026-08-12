@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { betaById } from '../lib/insightsBeta'
 import { setDemoData } from '../lib/demoData'
-import { ProvenanceSection } from './Provenance'
+import { ProvenanceSection, ProvenanceProvider } from './Provenance'
 
 // Header + connection banner + progress bar shared by the Insights Beta
 // dashboards — the beta counterpart of DashShell, which is bound to the
 // fifteen-insight catalog and links back to /insights.
-export default function BetaShell({ betaId, title, subtitle, hook, children, backTo = '/beta', backLabel = 'Insights Beta' }) {
+export default function BetaShell({ betaId, provenanceId, title, subtitle, hook, children, backTo = '/beta', backLabel = 'Insights Beta' }) {
+  // The index has no betaId but does have provenance of its own.
+  const provId = provenanceId ?? betaId
   const entry = betaById(betaId)
   const { connected, demo, feeds, running, ranAt, run, done } = hook
   return (
@@ -71,11 +73,12 @@ export default function BetaShell({ betaId, title, subtitle, hook, children, bac
         </div>
       )}
 
-      {children}
+      {/* Panels and KPIs inside find their own provenance from this id. */}
+      <ProvenanceProvider dashboardId={provId}>{children}</ProvenanceProvider>
 
       {/* Every beta dashboard documents itself, from the same model that renders
-          the ⓘ beside each panel. The index passes no betaId and gets nothing. */}
-      <ProvenanceSection dashboardId={betaId} />
+          the ⓘ beside each panel. */}
+      <ProvenanceSection dashboardId={provId} />
 
       <p className="mt-4 text-[11px] text-slate-400">
         {demo

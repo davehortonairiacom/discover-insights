@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { feedById } from '../lib/feeds'
 import { provenanceFor, componentProv } from '../lib/provenance'
@@ -121,10 +121,50 @@ function Body({ entry }) {
   )
 }
 
+/* --------------------------- automatic wiring --------------------------- */
+
+// Which dashboard the surrounding panels belong to. BetaShell supplies it, so
+// Panel and Kpi can find their own provenance by the title they already render
+// — no per-panel wiring, and a panel added later is documented the moment its
+// name exists in the model.
+const DashboardContext = createContext(null)
+
+export const ProvenanceProvider = ({ dashboardId, children }) => (
+  <DashboardContext.Provider value={dashboardId}>{children}</DashboardContext.Provider>
+)
+
+// Titles on screen often carry a live count — "Governance ladder · 26 apps",
+// "Findings · 12". The model stores the stable name, so the suffix is stripped
+// before matching.
+const normTitle = (s) => String(s || '').split('·')[0].replace(/\s+/g, ' ').trim().toLowerCase()
+
+function useTitleProvenance(title) {
+  const dashboardId = useContext(DashboardContext)
+  if (!dashboardId || !title) return null
+  const doc = provenanceFor(dashboardId)
+  if (!doc) return null
+  const want = normTitle(title)
+  if (!want) return null
+  return doc.components.find((c) => normTitle(c.name) === want) || null
+}
+
+// Drop-in ⓘ for a Panel or Kpi that knows only its own title. Renders nothing
+// when the surrounding dashboard has no provenance for that title, so it is
+// safe to call unconditionally.
+export function TitleTip({ title }) {
+  const entry = useTitleProvenance(title)
+  if (!entry) return null
+  return <Tip entry={entry} />
+}
+
 // The inline trigger: an ⓘ beside a panel title that opens the provenance for
 // that one component.
 export function ProvenanceTip({ dashboardId, componentKey, align = 'right' }) {
   const entry = componentProv(dashboardId, componentKey)
+  return <Tip entry={entry} align={align} />
+}
+
+function Tip({ entry, align = 'right' }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 

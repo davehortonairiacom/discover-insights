@@ -43,28 +43,143 @@ it is flagged — it is a local annotation, not tenant state.
 | Feed id | Name | Endpoint | Verified | Dashboards |
 |---|---|---|---|---|
 | `agent-constraint-enforcement` | Agent Constraint Enforcement | `GET /v1/Feed/agent-constraints` | `documented` | 2 |
-| `browser-events` | Browser Events | `GET /v1/ShadowAiEvents` | `live` | 6 |
+| `browser-events` | Browser Events | `GET /v1/ShadowAiEvents` | `live` | 7 |
 | `budget-evaluations` | Budget Evaluations | `GET /api/marketplace/v1/BudgetEvaluationFeed/by-evaluation` | `documented` | 2 |
 | `budget-spend-chart` | Budget Spend Chart | `GET /api/marketplace/v1/BudgetEvaluationFeed/spend-chart` | `documented` | 1 |
-| `cloud-ai-platform` | Cloud AI Platform | `GET /v1/spm/integrations/changes` | `live` | 4 |
+| `cloud-ai-platform` | Cloud AI Platform | `GET /v1/spm/integrations/changes` | `live` | 5 |
 | `constraint-rules` | Constraint Rules | `GET /v1/Constraint` | `documented` | 2 |
 | `cost-agents` | Cost by Agent | `GET /metrics/api/v1/Insights/aggregated/agents` | `documented` | 4 |
-| `cost-models` | Cost by Model | `GET /metrics/api/v1/Insights/aggregated/models` | `live` | 1 |
+| `cost-models` | Cost by Model | `GET /metrics/api/v1/Insights/aggregated/models` | `live` | 2 |
 | `cost-tools` | Cost by Tool | `GET /metrics/api/v1/Insights/aggregated/tools` | `live` | 1 |
-| `cost-users` | Cost by User | `GET /metrics/api/v1/Insights/aggregated/users` | `live` | 2 |
-| `dlp-violations` | DLP Violations | `GET /v1/Feed/policy-violations` | `documented` | 5 |
+| `cost-users` | Cost by User | `GET /metrics/api/v1/Insights/aggregated/users` | `live` | 3 |
+| `dlp-violations` | DLP Violations | `GET /v1/Feed/policy-violations` | `documented` | 6 |
 | `endpoint-apps` | Endpoint Apps | `GET /v1/security/local-apps` | `live` | 3 |
 | `gateway-monitoring` | Gateway Monitoring | `GET /v1/Feed/gateway/v2` | `live` | 4 |
 | `inventory-agents` | Airia Agents | `GET /v1/AiAssets` | `live` | 2 |
 | `inventory-external-agents` | External Agents | `GET /v1/AiAssets` | `live` | 3 |
 | `mcp-request-log` | MCP Request Log | `GET /api/v1/RequestLog` | `live` | 1 |
-| `mcp-tools` | MCP Tools | `GET /v1/Tools` | `live` | 2 |
+| `mcp-tools` | MCP Tools | `GET /v1/Tools` | `live` | 3 |
 | `responsible-ai-violations` | Responsible AI Violations | `GET /v1/Feed/policy-violations` | `documented` | 4 |
 | `security-violations` | Security Violations | `GET /v1/Feed/policy-violations` | `documented` | 5 |
-| `shadow-ai-top-apps` | Shadow AI Top Apps | `GET /v1/ShadowAiEvents/analytics/top-apps` | `live` | 5 |
-| `users` | Users | `GET /v1/Users` | `live` | 7 |
+| `shadow-ai-top-apps` | Shadow AI Top Apps | `GET /v1/ShadowAiEvents/analytics/top-apps` | `live` | 6 |
+| `users` | Users | `GET /v1/Users` | `live` | 8 |
 
 ## The dashboards
+
+### Insights Beta index (/beta)
+
+- **Route:** `/beta`
+- **Feeds:** `shadow-ai-top-apps`, `browser-events`, `users`, `cloud-ai-platform`, `dlp-violations`, `mcp-tools`, `cost-models`, `cost-users`
+- **Components documented:** 6
+
+Two different kinds of number share this page. The band at the top is self-description: it counts the widget statuses declared in src/lib/insightsBeta.js, so it changes only when someone edits that file. The persona tiles beneath it are live, and each re-derives its headline from the same feeds and by the same rule as the dashboard it links to.
+
+#### Their widgets, rebuilt
+
+How much of the competitor’s surface this rebuild covers.
+
+**Rule.** Every widget declared across the nine beta dashboards, bucketed by its status: buildable, partial, or gap. The ring centre is the buildable share. Clicking a slice filters the widget-by-widget mapping at the foot of the page.
+
+**Not from a feed**
+
+- Not from a feed at all. These are the statuses hand-declared in src/lib/insightsBeta.js — a claim about what Airia can supply, reviewed by a person, not measured from a tenant.
+
+**Read with care**
+
+- A status is only as current as the last time someone revisited the catalog. A feed gaining a field does not update this automatically.
+
+#### Dashboards
+
+How many beta dashboards exist, and how many rest entirely on live-verified feeds.
+
+**Rule.** Count of catalog entries, split by whether every feed the dashboard reads is marked `live` in the feed catalog.
+
+**Not from a feed**
+
+- Derived from the catalog’s own declarations, not from a tenant.
+
+**Read with care**
+
+- “All feeds live” means the endpoints have been confirmed to respond — not that this tenant returns rows for them.
+
+#### Feeds behind them
+
+The union of feeds the nine dashboards read, split by verification state.
+
+**Rule.** Distinct feed ids across all beta dashboards, split into `live` versus `documented` using the feed catalog.
+
+**Not from a feed**
+
+- Read from the feed catalog rather than from a tenant.
+
+**Read with care**
+
+- `documented` means the endpoint exists in Airia’s spec but its response has never been confirmed, so any number resting on one is provisional.
+
+#### Declared gaps
+
+Widgets that no Airia feed can supply, per dashboard.
+
+**Rule.** Widgets with status `gap`, counted per dashboard and ranked. Clicking a bar filters the mapping below to that dashboard.
+
+**Not from a feed**
+
+- A declaration, not a measurement.
+
+**Read with care**
+
+- A gap records that nothing in the catalog supplies the widget — see Appendix B of the methodology document for the fields that exist nowhere.
+
+#### Rebuild coverage by dashboard
+
+Each dashboard’s composition of buildable, partial and gap widgets.
+
+**Rule.** Per dashboard, its widgets bucketed by status. Bar length encodes the widget total, so a screen carrying eleven widgets draws longer than one carrying four.
+
+**Not from a feed**
+
+- Catalog declarations only.
+
+**Read with care**
+
+- Bar length is widget count, which is a measure of how much was attempted rather than of how much matters.
+
+#### Persona roll-up tiles
+
+One live headline number per dashboard, grouped by the persona it serves.
+
+**Reads**
+
+- `shadow-ai-top-apps` `live` — `sourceApplication`, `uniqueUserCount`, `eventCount`
+- `browser-events` `live` — `userEmail`, `sourceApplication`, `actionTaken`, `timestamp`
+- `users` `live` — `email`, `isActive`
+- `cloud-ai-platform` `live` — `isAIService`, `userIdentifier`
+- `dlp-violations` `documented` — `(whole row)`
+- `mcp-tools` `live` — `routeThroughACC`
+- `cost-models` `live` — `totalCost`
+- `cost-users` `live` — `(server total)`
+
+**Rule.** Each tile re-derives its number from the same feeds and by the same rule as the dashboard it links to — the governed share and the remediation queue reuse the shared primitives rather than re-implementing them, so a tile and its page cannot disagree.
+
+**Cross-feed joins**
+
+- `shadow-ai-top-apps.sourceApplication` ↔ `browser-events.sourceApplication` — **exact string equality**. Both are produced by the same extension, so the names do agree here.
+- `shadow-ai-top-apps.sourceApplication` ↔ `endpoint-apps.name` — **normalised substring (lowercase, strip non-alphanumerics, then substring either way)**. No feed carries a shared application identifier, so the app estate can only be tied together by name. A short name over-matches: “Claude” also matches “claude-code-mcp”.
+- `shadow-ai-top-apps.sourceApplication` ↔ `cloud-ai-platform (whole row, isAIService only)` — **whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring)**. The grant feed names apps in the provider’s vocabulary, not the browser’s.
+- `browser-events.userEmail` ↔ `users.email` — **exact string equality**. Anyone outside the single 50-row directory page resolves to no name and no identity flags.
+
+**Not from a feed**
+
+- The governed-share and remediation tiles read the browser-local sanction register and remediation statuses, so two people can see different numbers on the same tenant.
+
+**Read with care**
+
+- The three violation ids are ONE endpoint with one identical bitmask query (`violationItemTypeFlags: 7816`), so they return the same rows. Counts here are deduplicated by row id; anything that concatenates them without deduplicating triples.
+- The app universe is capped at the 20 rows `shadow-ai-top-apps` returns (`limit: 20`), so an app outside the top 20 by events does not exist on this page.
+- A tile shows an em-dash rather than a zero until the feed behind it answers — the two are different claims.
+
+
+---
 
 ### AI App Discovery
 
@@ -620,7 +735,7 @@ Identity hygiene (former accounts, inactive admins), agents behaving badly, and 
 
 - A definitional assumption rather than an observation, stated in the tile hint.
 
-#### Inactive admins (list)
+#### Inactive admins — list
 
 **Reads**
 
@@ -633,7 +748,7 @@ Identity hygiene (former accounts, inactive admins), agents behaving badly, and 
 - One page only — the feed is fetched at 50 rows and never paginated. Counts are floors, not populations.
 - /v1/Users carries no MFA field — that lives in Keycloak admin, which no captured feed exposes.
 
-#### High-risk agents (list)
+#### High-risk agents — list
 
 **Reads**
 
@@ -691,7 +806,7 @@ The estate cut by identity — breadth-vs-depth quadrant, app × user intensity,
 - **Modelled on:** Discovery recommendation · the user-side angles the Reco screens imply
 - **Route:** `/beta/user-risk`
 - **Feeds:** `browser-events`, `cloud-ai-platform`, `dlp-violations`, `security-violations`, `responsible-ai-violations`, `users`
-- **Components documented:** 10 · **cross-feed joins:** 10
+- **Components documented:** 11 · **cross-feed joins:** 11
 
 Every widget reads one profile set, keyed on a raw case-sensitive email string. `cost-users` is requested by this page but never read.
 
@@ -822,7 +937,27 @@ A ranking aid, not a measurement — its own gap note says so.
 - The three violation ids are ONE endpoint with one identical bitmask query (`violationItemTypeFlags: 7816`), so they return the same rows. Counts here are deduplicated by row id; anything that concatenates them without deduplicating triples.
 - Rows where no email-shaped string is found are dropped silently.
 
-#### Breadth vs depth (quadrant)
+#### Former employees still active
+
+Deactivated accounts that are still generating AI traffic.
+
+**Reads**
+
+- `users` `live` — `isActive`, `firstName`, `lastName`, `email`
+- `browser-events` `live` — `userEmail`, `sourceApplication`, `timestamp`
+
+**Rule.** Every identity whose directory record is inactive and which still has events, listing the apps touched and the last sighting.
+
+**Cross-feed joins**
+
+- `browser-events.userEmail` ↔ `users.email` — **exact string equality**. Anyone outside the single 50-row directory page resolves to no name and no identity flags.
+
+**Read with care**
+
+- The sub-line says traffic came “after deactivation”, but nothing compares a timestamp against a deactivation date — no feed carries one. It means “inactive in the directory AND has events”.
+- One page only — the feed is fetched at 50 rows and never paginated. Counts are floors, not populations. A deactivated user outside the loaded directory page is invisible here.
+
+#### Breadth vs depth
 
 **Reads**
 
@@ -835,7 +970,7 @@ A ranking aid, not a measurement — its own gap note says so.
 - One page only — the feed is fetched at 50 rows and never paginated. Counts are floors, not populations. Per-user event counts are therefore small and the medians unstable.
 - Quadrant corner labels are fixed text, not derived from the data.
 
-#### App × user intensity (heatmap)
+#### App × user intensity
 
 **Reads**
 
@@ -887,7 +1022,7 @@ One number for the board: the share of observed AI traffic that is governed — 
 - **Modelled on:** Discovery recommendation · the CISO percentage view the Reco authorization workflow implies
 - **Route:** `/beta/shadow-governed`
 - **Feeds:** `shadow-ai-top-apps`, `browser-events`, `endpoint-apps`, `cloud-ai-platform`, `gateway-monitoring`
-- **Components documented:** 9 · **cross-feed joins:** 6
+- **Components documented:** 10 · **cross-feed joins:** 6
 
 The governed share mixes two time bases on purpose and says so: weights are all-time server aggregates while enforcement shares come from one page of events. `users` is loaded by this page but never read.
 
@@ -1026,6 +1161,21 @@ Every observed app with exactly one governance tier.
 
 - Category is the endpoint app type and is blank for any app the fuzzy endpoint match missed.
 
+#### Why the number can move
+
+What would actually shift the governed share, and what would not.
+
+**Reads**
+
+- `gateway-monitoring` `live` — `(server total)`, `requestModel`
+- `shadow-ai-top-apps` `live` — `eventCount`
+
+**Rule.** Two live figures inside otherwise static copy: the gateway request total with its distinct model count, and the share of observed traffic belonging to unmanaged apps.
+
+**Read with care**
+
+- States plainly that this is a snapshot, not a trend — no sanction history exists anywhere in the catalog.
+
 #### Register
 
 **Rule.** What has been sanctioned, blocked or diverted in this browser, with a locally-stamped time.
@@ -1058,7 +1208,7 @@ What left the boundary — data types, severities, outcomes (blocked / redacted 
 - **Modelled on:** Discovery recommendation · the Privacy persona from the SAIG framing
 - **Route:** `/beta/privacy-exposure`
 - **Feeds:** `dlp-violations`, `security-violations`, `responsible-ai-violations`, `shadow-ai-top-apps`, `browser-events`, `users`
-- **Components documented:** 11 · **cross-feed joins:** 7
+- **Components documented:** 12 · **cross-feed joins:** 9
 
 Every field on this page is read defensively, because the violation feeds declare no columns. Each reader tries a list of candidate keys in order and reports absence rather than guessing a zero.
 
@@ -1212,6 +1362,29 @@ How an unconfirmed violation row is turned into a usable record.
 **Read with care**
 
 - Violations matching no observed app are simply absent from the panel.
+
+#### Recent violations
+
+The newest violations, in order, each opening its full record.
+
+**Reads**
+
+- `dlp-violations` `documented` — `(all candidate keys — severity, title, when, user, dataTypes, outcome)`
+- `security-violations` `documented` — `(same candidate keys)`
+- `responsible-ai-violations` `documented` — `(same candidate keys)`
+
+**Rule.** All normalised violations sorted newest first, capped at 12 with the remainder counted.
+
+**Cross-feed joins**
+
+- `the violation feeds (whole row)` ↔ `app name or resolved domain` — **whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring)**. The violation feeds carry no application field at all, so the app is inferred from any string on the row.
+- `the violation feeds (whole row)` ↔ `an email-shaped string` — **whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring)**. The violation feeds declare no columns, so the user can only be found by shape, not by field.
+
+**Read with care**
+
+- The three violation ids are ONE endpoint with one identical bitmask query (`violationItemTypeFlags: 7816`), so they return the same rows. Counts here are deduplicated by row id; anything that concatenates them without deduplicating triples.
+- The feed is `documented`, not `live` — its response has never been confirmed, so the field names are inferred and read defensively.
+- The drill-in renders only the fields actually present, so an absent field shows as absent rather than as a guessed value.
 
 #### Top implicated identities
 
@@ -1700,7 +1873,7 @@ Ten kinds of actionable finding, each from a named feed.
 
 - Failing-agent and budget items carry NO timestamp by construction, so they are counted as undated and never plotted — the panel states how many.
 
-#### Queue table
+#### Queue
 
 **Reads**
 
@@ -1746,12 +1919,12 @@ Ten kinds of actionable finding, each from a named feed.
 
 ## Appendix A — every cross-feed join
 
-61 joins across the nine dashboards. None of them is a key lookup; each is a match
+68 joins across the nine dashboards. None of them is a key lookup; each is a match
 rule over values two feeds happen to express similarly.
 
-- **whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring)** — 19
-- **exact string equality** — 18
-- **normalised substring (lowercase, strip non-alphanumerics, then substring either way)** — 8
+- **whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring)** — 22
+- **exact string equality** — 21
+- **normalised substring (lowercase, strip non-alphanumerics, then substring either way)** — 9
 - **exact string equality, latest timestamp wins; then a 15-entry built-in domain table by normalised substring (lowercase, strip non-alphanumerics, then substring either way)** — 6
 - **NO JOIN EXISTS** — 3
 - **no join — two populations printed as a ratio** — 1
@@ -1764,6 +1937,10 @@ rule over values two feeds happen to express similarly.
 
 | Left | Right | Rule | Used by |
 |---|---|---|---|
+| `shadow-ai-top-apps.sourceApplication` | `browser-events.sourceApplication` | exact string equality | Insights Beta index (/beta) → Persona roll-up tiles |
+| `shadow-ai-top-apps.sourceApplication` | `endpoint-apps.name` | normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Insights Beta index (/beta) → Persona roll-up tiles |
+| `shadow-ai-top-apps.sourceApplication` | `cloud-ai-platform (whole row, isAIService only)` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Insights Beta index (/beta) → Persona roll-up tiles |
+| `browser-events.userEmail` | `users.email` | exact string equality | Insights Beta index (/beta) → Persona roll-up tiles |
 | `shadow-ai-top-apps.sourceApplication` | `browser-events.sourceApplication` | exact string equality | AI App Discovery → AI apps discovered |
 | `cloud-ai-platform.userIdentifier` | `browser-events.userEmail` | exact string equality | AI App Discovery → People seen using AI |
 | `shadow-ai-top-apps.sourceApplication` | `cloud-ai-platform (whole row, isAIService only)` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | AI App Discovery → OAuth grants to AI |
@@ -1798,7 +1975,8 @@ rule over values two feeds happen to express similarly.
 | `browser-events.userEmail` | `users.email` | exact string equality | Security · User Risk → Former-employee activity |
 | `cloud-ai-platform.userIdentifier` | `browser-events.userEmail` | exact string equality | Security · User Risk → OAuth token holders |
 | `all three violation feeds (whole row)` | `an email-shaped string` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Security · User Risk → Violations naming users |
-| `app name` | `browser-events.domain` | exact string equality, latest timestamp wins; then a 15-entry built-in domain table by normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Security · User Risk → App × user intensity (heatmap) |
+| `browser-events.userEmail` | `users.email` | exact string equality | Security · User Risk → Former employees still active |
+| `app name` | `browser-events.domain` | exact string equality, latest timestamp wins; then a 15-entry built-in domain table by normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Security · User Risk → App × user intensity |
 | `browser-events.userEmail` | `users.email` | exact string equality | Security · User Risk → Risk register |
 | `shadow-ai-top-apps.sourceApplication` | `browser-events.sourceApplication` | exact string equality | Security · Shadow vs Governed → The observed estate (shared by every panel) |
 | `shadow-ai-top-apps.sourceApplication` | `endpoint-apps.name` | normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Security · Shadow vs Governed → The observed estate (shared by every panel) |
@@ -1811,6 +1989,8 @@ rule over values two feeds happen to express similarly.
 | `the violation feeds (whole row)` | `app name or resolved domain` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Privacy · Data Exposure → Apps implicated |
 | `app name` | `browser-events.domain` | exact string equality, latest timestamp wins; then a 15-entry built-in domain table by normalised substring (lowercase, strip non-alphanumerics, then substring either way) | Privacy · Data Exposure → Apps implicated |
 | `the violation feeds (whole row)` | `app name or resolved domain` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Privacy · Data Exposure → Exposure by application |
+| `the violation feeds (whole row)` | `app name or resolved domain` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Privacy · Data Exposure → Recent violations |
+| `the violation feeds (whole row)` | `an email-shaped string` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Privacy · Data Exposure → Recent violations |
 | `the violation feeds (whole row)` | `an email-shaped string` | whole-row string search (JSON.stringify, then a word-bounded name regex or a domain substring) | Privacy · Data Exposure → Top implicated identities |
 | `violation user` | `users.email` | exact string equality | Privacy · Data Exposure → Top implicated identities |
 | `constraint-rules row` | `agent-constraint-enforcement row` | NO JOIN EXISTS | Platform · MCP & Gateway → Constraint rules |

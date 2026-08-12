@@ -4,7 +4,6 @@ import BetaShell from '../../components/BetaShell'
 import AppIcon, { normApp as norm, domainsFromEvents, appDomain } from '../../components/AppIcon'
 import { GapNote, Panel } from '../../components/DashShell'
 import { Sparkline, MiniBars, Ring, RingLegend, VBars, HBars } from '../../components/charts'
-import { ProvenanceTip } from '../../components/Provenance'
 import { useDashboardFeeds, rowsOf, popOf, daysSince } from '../../lib/useDashboardFeeds'
 import { useAppActions, clearActions, overrideCount } from '../../lib/appActions'
 import { rowMentions } from '../../lib/findings'
@@ -299,7 +298,7 @@ export default function AiDiscoveryBeta() {
 
       {/* ---------------- KPI band ---------------- */}
       <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="kpi-apps-discovered" />} title="AI apps discovered">
+        <Panel title="AI apps discovered">
           <div className="mt-1 flex items-end justify-between gap-2">
             <div>
               <div className="text-3xl font-semibold tabular-nums text-slate-900">{answered ? nf.format(inventory.length) : '—'}</div>
@@ -309,7 +308,7 @@ export default function AiDiscoveryBeta() {
           <div className="mt-2"><Sparkline values={cumulative(appArrivals.counts)} color="#6366f1" /></div>
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="kpi-people-seen" />} title="People seen using AI">
+        <Panel title="People seen using AI">
           <div className="mt-1">
             <div className="text-3xl font-semibold tabular-nums text-slate-900">{results['browser-events'] ? nf.format(userRows.length) : '—'}</div>
             <div className={`text-[11px] ${windowDays > 7 && newUsers && newUsers < userRows.length ? 'text-emerald-600' : 'text-slate-400'}`}>{arrivalNote(newUsers, userRows.length)}</div>
@@ -317,7 +316,7 @@ export default function AiDiscoveryBeta() {
           <div className="mt-2"><Sparkline values={cumulative(userArrivals.counts)} color="#0ea5e9" /></div>
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="kpi-browser-events" />} title="Browser events">
+        <Panel title="Browser events">
           <div className="mt-1">
             <div className="text-3xl font-semibold tabular-nums text-slate-900">{results['browser-events'] ? nf.format(popOf(results['browser-events'])) : '—'}</div>
             <div className={`text-[11px] ${!eventSplit ? 'text-slate-400' : eventSplit.pct > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
@@ -329,7 +328,7 @@ export default function AiDiscoveryBeta() {
           <div className="mt-2"><MiniBars values={eventSeries.counts.slice(-14)} labels={eventSeries.days.slice(-14)} color="#6366f1" /></div>
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="kpi-oauth-grants" />} title="OAuth grants to AI">
+        <Panel title="OAuth grants to AI">
           <div className="mt-1 flex items-center justify-between gap-3">
             <div>
               <div className="text-3xl font-semibold tabular-nums text-slate-900">{results['cloud-ai-platform'] ? nf.format(aiGrantApps.length) : '—'}</div>
@@ -345,7 +344,7 @@ export default function AiDiscoveryBeta() {
           </div>
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="kpi-traffic-actions" />} title="Traffic actions">
+        <Panel title="Traffic actions">
           <div className="mt-1 flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
               {actionSlices.slice(0, 3).map((s) => (
@@ -362,7 +361,7 @@ export default function AiDiscoveryBeta() {
           </div>
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="kpi-agents" />} title="Agents">
+        <Panel title="Agents">
           <div className="mt-1 flex flex-col gap-1">
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-semibold tabular-nums text-slate-900">{popOf(results['inventory-agents']) != null ? nf.format(popOf(results['inventory-agents'])) : '—'}</span>
@@ -378,7 +377,7 @@ export default function AiDiscoveryBeta() {
 
       {/* ---------------- Distributions, each a filter ---------------- */}
       <div className="mb-3 grid gap-3 lg:grid-cols-2 2xl:grid-cols-4">
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="dist-discovery-method" />} title="Apps by discovery method" sub="Click a slice to filter the inventory.">
+        <Panel title="Apps by discovery method" sub="Click a slice to filter the inventory.">
           {!answered ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
               <Ring slices={comboSlices} size={132} thickness={19}
@@ -390,7 +389,7 @@ export default function AiDiscoveryBeta() {
           )}
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="dist-risk-band" />} title="Apps by risk band" sub="100 minus the deductions the app report prints.">
+        <Panel title="Apps by risk band" sub="100 minus the deductions the app report prints.">
           {!answered ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
             <div className="mt-3">
               <VBars items={riskItems} onBar={set('risk')} activeKey={activeFor('risk')} height={124} />
@@ -398,7 +397,7 @@ export default function AiDiscoveryBeta() {
           )}
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="dist-app-categories" />} title="Top app categories" sub="From the endpoint agent's app type.">
+        <Panel title="Top app categories" sub="From the endpoint agent's app type.">
           {!categoryItems.length ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
             <div className="mt-3">
               <HBars items={categoryItems} onBar={set('category')} activeKey={activeFor('category')} suffix="apps" />
@@ -411,7 +410,7 @@ export default function AiDiscoveryBeta() {
           )}
         </Panel>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="dist-user-activity" />} title="Users by activity level" sub="How many distinct AI apps each person touches.">
+        <Panel title="Users by activity level" sub="How many distinct AI apps each person touches.">
           {!userRows.length ? <div className="py-10 text-center text-sm text-slate-400">Not read.</div> : (
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
               <Ring slices={activitySlices} size={132} thickness={19}
@@ -615,7 +614,7 @@ export default function AiDiscoveryBeta() {
           )}
         </div>
 
-        <Panel right={<ProvenanceTip dashboardId="ai-discovery" componentKey="panel-gateway-country" />} title="Gateway requests by country"
+        <Panel title="Gateway requests by country"
           sub="The one geographic field in the catalog — it describes gateway traffic, not the browser users above.">
           {!countryItems.length ? (
             <div className="py-10 text-center text-sm text-slate-400">

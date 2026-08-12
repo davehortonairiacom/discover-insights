@@ -89,6 +89,81 @@ const C = {
 /* ------------------------------- the model -------------------------------- */
 
 export const PROVENANCE = {
+  /* ===================== The Insights Beta index ===================== */
+  // Worth stating plainly: most of this page reads no feed at all. The coverage
+  // band is what the catalog declares about ITSELF — how much of the
+  // competitor's surface this rebuild claims to cover — and is therefore an
+  // assertion by the people who wrote the catalog, not an observation of a
+  // tenant. Only the persona roll-up tiles read live data.
+  'beta-index': {
+    note: 'Two different kinds of number share this page. The band at the top is self-description: it counts the widget statuses declared in src/lib/insightsBeta.js, so it changes only when someone edits that file. The persona tiles beneath it are live, and each re-derives its headline from the same feeds and by the same rule as the dashboard it links to.',
+    components: [
+      {
+        key: 'kpi-widgets-rebuilt', name: 'Their widgets, rebuilt',
+        what: 'How much of the competitor’s surface this rebuild covers.',
+        reads: [],
+        derivation: 'Every widget declared across the nine beta dashboards, bucketed by its status: buildable, partial, or gap. The ring centre is the buildable share. Clicking a slice filters the widget-by-widget mapping at the foot of the page.',
+        joins: [],
+        local: ['Not from a feed at all. These are the statuses hand-declared in src/lib/insightsBeta.js — a claim about what Airia can supply, reviewed by a person, not measured from a tenant.'],
+        caveats: ['A status is only as current as the last time someone revisited the catalog. A feed gaining a field does not update this automatically.'],
+      },
+      {
+        key: 'kpi-dashboards', name: 'Dashboards',
+        what: 'How many beta dashboards exist, and how many rest entirely on live-verified feeds.',
+        reads: [],
+        derivation: 'Count of catalog entries, split by whether every feed the dashboard reads is marked `live` in the feed catalog.',
+        joins: [],
+        local: ['Derived from the catalog’s own declarations, not from a tenant.'],
+        caveats: ['“All feeds live” means the endpoints have been confirmed to respond — not that this tenant returns rows for them.'],
+      },
+      {
+        key: 'kpi-feeds-behind', name: 'Feeds behind them',
+        what: 'The union of feeds the nine dashboards read, split by verification state.',
+        reads: [],
+        derivation: 'Distinct feed ids across all beta dashboards, split into `live` versus `documented` using the feed catalog.',
+        joins: [],
+        local: ['Read from the feed catalog rather than from a tenant.'],
+        caveats: ['`documented` means the endpoint exists in Airia’s spec but its response has never been confirmed, so any number resting on one is provisional.'],
+      },
+      {
+        key: 'kpi-declared-gaps', name: 'Declared gaps',
+        what: 'Widgets that no Airia feed can supply, per dashboard.',
+        reads: [],
+        derivation: 'Widgets with status `gap`, counted per dashboard and ranked. Clicking a bar filters the mapping below to that dashboard.',
+        joins: [],
+        local: ['A declaration, not a measurement.'],
+        caveats: ['A gap records that nothing in the catalog supplies the widget — see Appendix B of the methodology document for the fields that exist nowhere.'],
+      },
+      {
+        key: 'panel-coverage-by-dashboard', name: 'Rebuild coverage by dashboard',
+        what: 'Each dashboard’s composition of buildable, partial and gap widgets.',
+        reads: [],
+        derivation: 'Per dashboard, its widgets bucketed by status. Bar length encodes the widget total, so a screen carrying eleven widgets draws longer than one carrying four.',
+        joins: [],
+        local: ['Catalog declarations only.'],
+        caveats: ['Bar length is widget count, which is a measure of how much was attempted rather than of how much matters.'],
+      },
+      {
+        key: 'persona-rollup', name: 'Persona roll-up tiles',
+        what: 'One live headline number per dashboard, grouped by the persona it serves.',
+        reads: [
+          { feed: 'shadow-ai-top-apps', fields: ['sourceApplication', 'uniqueUserCount', 'eventCount'] },
+          { feed: 'browser-events', fields: ['userEmail', 'sourceApplication', 'actionTaken', 'timestamp'] },
+          { feed: 'users', fields: ['email', 'isActive'] },
+          { feed: 'cloud-ai-platform', fields: ['isAIService', 'userIdentifier'] },
+          { feed: 'dlp-violations', fields: ['(whole row)'] },
+          { feed: 'mcp-tools', fields: ['routeThroughACC'] },
+          { feed: 'cost-models', fields: ['totalCost'] },
+          { feed: 'cost-users', fields: ['(server total)'] },
+        ],
+        derivation: 'Each tile re-derives its number from the same feeds and by the same rule as the dashboard it links to — the governed share and the remediation queue reuse the shared primitives rather than re-implementing them, so a tile and its page cannot disagree.',
+        joins: [J.appToEvents(), J.appToEndpoint(), J.appToGrant(), J.userToDirectory()],
+        local: ['The governed-share and remediation tiles read the browser-local sanction register and remediation statuses, so two people can see different numbers on the same tenant.'],
+        caveats: [C.violationTriple, C.topApps, 'A tile shows an em-dash rather than a zero until the feed behind it answers — the two are different claims.'],
+      },
+    ],
+  },
+
   /* ===================== AI App Discovery ===================== */
   'ai-discovery': {
     note: 'The inventory is a merge of three surfaces keyed on application *name*. Every app in it has Browser by construction, because the top-apps aggregation that seeds it is browser-derived — an app seen only by the endpoint agent cannot appear here at all.',
@@ -378,14 +453,14 @@ export const PROVENANCE = {
         caveats: ['A definitional assumption rather than an observation, stated in the tile hint.'],
       },
       {
-        key: 'panel-inactive-admins', name: 'Inactive admins (list)',
+        key: 'panel-inactive-admins', name: 'Inactive admins — list',
         reads: [{ feed: 'users', fields: ['email', 'roles', 'lastLogin'] }],
         derivation: 'Same predicate as the KPI, top 8, with days-since-login on each row.',
         joins: [],
         caveats: [C.page(), '/v1/Users carries no MFA field — that lives in Keycloak admin, which no captured feed exposes.'],
       },
       {
-        key: 'panel-high-risk-agents', name: 'High-risk agents (list)',
+        key: 'panel-high-risk-agents', name: 'High-risk agents — list',
         reads: [{ feed: 'cost-agents', fields: ['agentName', 'totalExecutions'] }],
         derivation: 'The zero-success set ranked by executions, top 8.',
         joins: [],
@@ -482,14 +557,28 @@ export const PROVENANCE = {
         caveats: [C.violationTriple, 'Rows where no email-shaped string is found are dropped silently.'],
       },
       {
-        key: 'panel-breadth-vs-depth', name: 'Breadth vs depth (quadrant)',
+        key: 'panel-former-employees', name: 'Former employees still active',
+        what: 'Deactivated accounts that are still generating AI traffic.',
+        reads: [
+          { feed: 'users', fields: ['isActive', 'firstName', 'lastName', 'email'] },
+          { feed: 'browser-events', fields: ['userEmail', 'sourceApplication', 'timestamp'] },
+        ],
+        derivation: 'Every identity whose directory record is inactive and which still has events, listing the apps touched and the last sighting.',
+        joins: [J.userToDirectory()],
+        caveats: [
+          'The sub-line says traffic came “after deactivation”, but nothing compares a timestamp against a deactivation date — no feed carries one. It means “inactive in the directory AND has events”.',
+          C.page() + ' A deactivated user outside the loaded directory page is invisible here.',
+        ],
+      },
+      {
+        key: 'panel-breadth-vs-depth', name: 'Breadth vs depth',
         reads: [{ feed: 'browser-events', fields: ['userEmail', 'sourceApplication'] }],
         derivation: 'Apps touched against event volume, split at the medians. Dot colour is the risk tier; a deactivated account draws larger.',
         joins: [],
         caveats: [C.page() + ' Per-user event counts are therefore small and the medians unstable.', 'Quadrant corner labels are fixed text, not derived from the data.'],
       },
       {
-        key: 'panel-app-user-intensity', name: 'App × user intensity (heatmap)',
+        key: 'panel-app-user-intensity', name: 'App × user intensity',
         reads: [{ feed: 'browser-events', fields: ['sourceApplication', 'userEmail', 'domain', 'timestamp'] }],
         derivation: 'Top 8 apps by events against the top 10 identities by events; each cell is that pair’s event count.',
         joins: [J.appToIcon()],
@@ -581,6 +670,17 @@ export const PROVENANCE = {
         caveats: ['Category is the endpoint app type and is blank for any app the fuzzy endpoint match missed.'],
       },
       {
+        key: 'panel-why-number-moves', name: 'Why the number can move',
+        what: 'What would actually shift the governed share, and what would not.',
+        reads: [
+          { feed: 'gateway-monitoring', fields: ['(server total)', 'requestModel'] },
+          { feed: 'shadow-ai-top-apps', fields: ['eventCount'] },
+        ],
+        derivation: 'Two live figures inside otherwise static copy: the gateway request total with its distinct model count, and the share of observed traffic belonging to unmanaged apps.',
+        joins: [],
+        caveats: ['States plainly that this is a snapshot, not a trend — no sanction history exists anywhere in the catalog.'],
+      },
+      {
         key: 'panel-register', name: 'Register',
         reads: [],
         derivation: 'What has been sanctioned, blocked or diverted in this browser, with a locally-stamped time.',
@@ -669,6 +769,18 @@ export const PROVENANCE = {
         derivation: 'Per matched app, counts by kind, top 8 by total.',
         joins: [J.appToViolation('the violation feeds')],
         caveats: ['Violations matching no observed app are simply absent from the panel.'],
+      },
+      {
+        key: 'panel-recent-violations', name: 'Recent violations',
+        what: 'The newest violations, in order, each opening its full record.',
+        reads: [
+          { feed: 'dlp-violations', fields: ['(all candidate keys — severity, title, when, user, dataTypes, outcome)'] },
+          { feed: 'security-violations', fields: ['(same candidate keys)'] },
+          { feed: 'responsible-ai-violations', fields: ['(same candidate keys)'] },
+        ],
+        derivation: 'All normalised violations sorted newest first, capped at 12 with the remainder counted.',
+        joins: [J.appToViolation('the violation feeds'), J.violationToUser('the violation feeds')],
+        caveats: [C.violationTriple, C.documented, 'The drill-in renders only the fields actually present, so an absent field shows as absent rather than as a guessed value.'],
       },
       {
         key: 'panel-top-identities', name: 'Top implicated identities',
@@ -915,7 +1027,7 @@ export const PROVENANCE = {
         caveats: ['Failing-agent and budget items carry NO timestamp by construction, so they are counted as undated and never plotted — the panel states how many.'],
       },
       {
-        key: 'panel-queue-table', name: 'Queue table',
+        key: 'panel-queue-table', name: 'Queue',
         reads: [{ feed: 'dlp-violations', fields: ['(via derivation)'] }],
         derivation: 'Filterable by status, type and free text; sorted by status then severity. Capped at 30 rows with the remainder counted.',
         joins: [],

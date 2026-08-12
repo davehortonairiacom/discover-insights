@@ -13,6 +13,10 @@ import { PROVENANCE } from '../src/lib/provenance.js'
 import { FEEDS, feedById } from '../src/lib/feeds.js'
 import { BETA, PERSONAS, betaById } from '../src/lib/insightsBeta.js'
 
+const INDEX_ID = 'beta-index'
+const INDEX_NAME = 'Insights Beta index (/beta)'
+const nameOf = (id) => (id === INDEX_ID ? INDEX_NAME : betaById(id)?.name || id)
+
 const here = dirname(fileURLToPath(import.meta.url))
 const OUT = resolve(here, '../docs/insights-beta-methodology.md')
 
@@ -81,7 +85,7 @@ const feedInventory = () => {
     const f = feedById(id)
     const where = Object.entries(PROVENANCE)
       .filter(([, d]) => d.components.some((c) => (c.reads || []).some((r) => r.feed === id)))
-      .map(([bid]) => betaById(bid)?.name || bid)
+      .map(([bid]) => nameOf(bid))
     return `| ${code(id)} | ${f ? f.name : '—'} | ${f?.path ? code(`${f.method || 'GET'} ${f.path}`) : '—'} | ${verifiedLabel(f)} | ${where.length} |`
   })
 
@@ -137,6 +141,21 @@ const componentBlock = (c) => {
   return out.join('\n')
 }
 
+// The index is not a catalog entry, so it is rendered on its own terms.
+const indexBlock = () => {
+  const doc = PROVENANCE[INDEX_ID]
+  if (!doc) return ''
+  const feeds = [...new Set(doc.components.flatMap((c) => (c.reads || []).map((r) => r.feed)))]
+  return `### ${INDEX_NAME}
+
+- **Route:** ${code('/beta')}
+- **Feeds:** ${feeds.map(code).join(', ') || '— none; this page reads the catalog, not a tenant'}
+- **Components documented:** ${doc.components.length}
+${doc.note ? `\n${doc.note}\n` : ''}
+${doc.components.map(componentBlock).join('\n\n')}
+`
+}
+
 const dashboardBlock = (bid) => {
   const doc = PROVENANCE[bid]
   const entry = betaById(bid)
@@ -173,7 +192,7 @@ const joinAppendix = () => {
   for (const [bid, doc] of Object.entries(PROVENANCE)) {
     for (const c of doc.components) {
       for (const j of c.joins || []) {
-        rows.push(`| ${code(j.left)} | ${code(j.right)} | ${j.how} | ${betaById(bid)?.name || bid} → ${c.name} |`)
+        rows.push(`| ${code(j.left)} | ${code(j.right)} | ${j.how} | ${nameOf(bid)} → ${c.name} |`)
       }
     }
   }
@@ -219,12 +238,13 @@ needing one is a declared gap rather than an approximation.
 
 const ids = BETA.map((b) => b.id).filter((id) => PROVENANCE[id])
 const missing = BETA.map((b) => b.id).filter((id) => !PROVENANCE[id])
+const orphans = Object.keys(PROVENANCE).filter((id) => id !== INDEX_ID && !BETA.some((b) => b.id === id))
 
 const doc = [
   header(),
   feedInventory(),
   '## The dashboards\n',
-  ids.map(dashboardBlock).join('\n\n---\n\n'),
+  [indexBlock(), ...ids.map(dashboardBlock)].filter(Boolean).join('\n\n---\n\n'),
   joinAppendix(),
   absentAppendix(),
 ].join('\n')
@@ -232,8 +252,10 @@ const doc = [
 mkdirSync(dirname(OUT), { recursive: true })
 writeFileSync(OUT, doc)
 
-const components = ids.reduce((n, id) => n + PROVENANCE[id].components.length, 0)
-const joins = ids.reduce((n, id) => n + PROVENANCE[id].components.reduce((m, c) => m + (c.joins?.length || 0), 0), 0)
+const allIds = [INDEX_ID, ...ids].filter((id) => PROVENANCE[id])
+const components = allIds.reduce((n, id) => n + PROVENANCE[id].components.length, 0)
+const joins = allIds.reduce((n, id) => n + PROVENANCE[id].components.reduce((m, c) => m + (c.joins?.length || 0), 0), 0)
 console.log(`wrote ${OUT}`)
-console.log(`  ${ids.length} dashboards · ${components} components · ${joins} cross-feed joins`)
+console.log(`  ${ids.length} dashboards + the index · ${components} components · ${joins} cross-feed joins`)
 if (missing.length) console.warn(`  WARNING: no provenance for: ${missing.join(', ')}`)
+if (orphans.length) console.warn(`  WARNING: provenance for unknown dashboard: ${orphans.join(', ')}`)
