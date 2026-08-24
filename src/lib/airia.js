@@ -158,5 +158,9 @@ export async function loadAllFeeds(feeds, { concurrency = 4, onResult, signal, a
   await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker))
 }
 
-// Cheap authenticated call used to verify a credential.
+// Cheap authenticated call used to verify a credential. /v1/Profile returns the
+// signed-in user, so it needs a bearer — an API key carries no identity and
+// 401s there by design, which makes it the wrong probe for that credential.
+// Key checks hit a tenant-scoped feed instead, so a valid key reads as valid.
 export const testToken = (opts) => airiaFetch('/v1/Profile', opts)
+export const testApiKey = (opts) => airiaFetch('/v1/Users', { ...opts, query: { pageNumber: 1, pageSize: 1 } })

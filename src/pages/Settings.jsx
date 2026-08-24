@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FEEDS } from '../lib/feeds'
 import { readDenominators, writeDenominators } from '../lib/dashboards'
-import { testToken } from '../lib/airia'
+import { testToken, testApiKey } from '../lib/airia'
 import {
   API_BASE_DEFAULT, AUTH_LABEL, useConnection, writeConnection, clearConnection,
   isConnected, maskToken, normalizeToken, tokenStatus,
@@ -57,17 +57,26 @@ export default function Settings() {
     catch { setMsg({ tone: 'bad', text: 'Clipboard blocked by the browser — paste into the field instead.' }) }
   }
 
-  // Hits GET /v1/Profile pinned to ONE credential, so each is tested on its own
-  // merit rather than silently rescued by failover.
+  // Pinned to ONE credential, so each is tested on its own merit rather than
+  // silently rescued by failover. Bearer hits /v1/Profile (it needs the caller's
+  // identity anyway); an API key carries no identity and would 401 there by
+  // design, so it hits a tenant-scoped feed instead — that way a valid key
+  // reads as valid rather than looking broken.
   async function testConnection(kind) {
     const value = kind === 'bearer' ? token : apiKey
     if (!value) { setMsg({ tone: 'bad', text: `Add ${kind === 'bearer' ? 'a bearer token' : 'an API key'} first.` }); return }
     if (dirty) { writeConnection({ baseUrl, token, apiKey, preferred }); setRaw(token); setRawKey(apiKey) }
     setTesting(kind); setMsg(null)
     try {
-      const p = await testToken({ authOnly: kind })
-      const who = p?.email || [p?.givenName, p?.surname].filter(Boolean).join(' ') || 'the current user'
-      setMsg({ tone: 'ok', text: `${AUTH_LABEL[kind]} works — /v1/Profile returned ${who}.` })
+      if (kind === 'bearer') {
+        const p = await testToken({ authOnly: kind })
+        const who = p?.email || [p?.givenName, p?.surname].filter(Boolean).join(' ') || 'the current user'
+        setMsg({ tone: 'ok', text: `${AUTH_LABEL[kind]} works — /v1/Profile returned ${who}.` })
+      } else {
+        const p = await testApiKey({ authOnly: kind })
+        const total = p?.totalCount ?? p?.items?.length
+        setMsg({ tone: 'ok', text: `${AUTH_LABEL[kind]} works — /v1/Users reached the tenant${total != null ? ` (${total} users)` : ''}. It still won't carry a signed-in identity, so /v1/Profile and other user-context endpoints will 401 with this credential alone.` })
+      }
     } catch (e) {
       setMsg({ tone: 'bad', text: `${AUTH_LABEL[kind]}: ${e.message}` })
     } finally { setTesting(null) }
